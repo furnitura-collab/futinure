@@ -39,14 +39,16 @@ function NavItem({ item: n, count, collapsed, onNavigate }: { item: NavItemDef; 
       onClick={onNavigate}
       onMouseEnter={warm}
       onFocus={warm}
-      aria-label={collapsed ? t(n.label) : undefined}
+      aria-label={collapsed ? `${t(n.label)}${count ? ` (${count})` : ''}` : undefined}
       className={cn(ITEM, active ? ACTIVE : 'text-muted-foreground hover:bg-accent/70 hover:text-foreground', collapsed && 'justify-center px-0')}
     >
       <n.icon className="size-5 shrink-0 transition-transform duration-150 group-hover/nav:scale-105" weight={active ? 'duotone' : 'regular'} />
       {!collapsed && <span className="flex-1 truncate">{t(n.label)}</span>}
       {!!count &&
         (collapsed ? (
-          <span className="absolute top-1.5 right-2.5 size-2 rounded-full bg-primary ring-2 ring-background" />
+          <span className="absolute top-0.5 right-1 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground tabular ring-2 ring-background">
+            {count > 99 ? '99+' : count}
+          </span>
         ) : (
           <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-[11px] leading-5 font-semibold text-primary-foreground tabular">
             {count}

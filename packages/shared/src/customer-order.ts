@@ -69,6 +69,9 @@ const ATTRIBUTE_LABELS: Record<Locale, Record<string, string>> = {
   en: { color: 'Colour', thickness: 'Thickness', decor_code: 'Decor code', length: 'Length', width: 'Width', angle: 'Angle', pack: 'Pack', size: 'Size' },
 };
 
+/** Ma'lum atribut kalitlari — admin formasida tanlash uchun */
+export const ATTRIBUTE_KEYS = Object.keys(ATTRIBUTE_LABELS.uz);
+
 /** Noma'lum kalit ham o'qiladigan bo'lsin: "edge_type" → "Edge type" */
 export function attributeLabel(key: string, locale: Locale): string {
   const known = ATTRIBUTE_LABELS[locale][key];

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useApiMutation } from '@/lib/mutation';
+import { useValidation } from '@/lib/validation';
 import type { OrderDetail } from '@/lib/types';
 
 const isMethod = (v: string): v is PaymentMethod => (PAYMENT_METHODS as readonly string[]).includes(v);
@@ -26,9 +27,13 @@ export function RecordPaymentDialog({ order, onClose }: { order: OrderDetail; on
     () => api('/admin/payments', { body: { customerId: order.customerId, orderId: order.id, amount, method, comment: comment.trim() || undefined } }),
     { invalidate: [['order', order.id], ['orders'], ['payments']], success: t('recordPayment.done', { amount: money(amount) }), onSuccess: onClose },
   );
+  const v = useValidation({
+    amount: (amount <= 0 && t('common.errors.positive')) || (amount > due && t('common.errors.max', { max: money(due) })),
+  });
   return (
     <FormDialog
       onClose={onClose}
+      onSubmit={() => v.submit(() => record.mutate(undefined))}
       title={t('recordPayment.title', { number: order.number })}
       description={[t('recordPayment.hint', { amount: money(due) }), pending > 0 && t('recordPayment.pending', { amount: money(pending) })].filter(Boolean).join(' ')}
       footer={
@@ -36,7 +41,7 @@ export function RecordPaymentDialog({ order, onClose }: { order: OrderDetail; on
           <Button variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={record.isPending} disabled={amount <= 0 || amount > due} onClick={() => record.mutate(undefined)}>
+          <Button type="submit" loading={record.isPending}>
             {t('recordPayment.submit')}
           </Button>
         </>
@@ -44,8 +49,10 @@ export function RecordPaymentDialog({ order, onClose }: { order: OrderDetail; on
     >
       <div className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('common.amount')}>{(f) => <MoneyInput {...f} autoFocus value={amount} onChange={setAmount} />}</FormField>
-          <FormField label={t('common.method')}>
+          <FormField label={t('common.amount')} error={v.error('amount')} required>
+            {(f) => <MoneyInput {...f} autoFocus value={amount} onChange={setAmount} />}
+          </FormField>
+          <FormField label={t('common.method')} required>
             {(f) => (
               <OptionSelect
                 {...f}

@@ -83,7 +83,7 @@ function CustomerView({ customer: c }: { customer: CustomerDetail }) {
               onChange={setSection}
               options={[
                 { value: 'ledger', label: t('customer.ledger') },
-                { value: 'orders', label: t('customer.orders'), count: c.recentOrders.length },
+                { value: 'orders', label: t('customer.orders'), count: c.stats.orders },
                 { value: 'reconciliation', label: t('customer.reconciliation') },
               ]}
             />

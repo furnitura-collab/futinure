@@ -7,6 +7,7 @@ const SIZE = { md: 'sm:max-w-lg', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' } as co
 /**
  * Oyna faqat kerak bo'lganda chiziladi (`{open && <X />}`) — yopilganda ichki forma holati tozalanadi.
  * Sarlavha, aylantiriladigan tana va pastki tugmalar paneli.
+ * onSubmit berilsa — tana va tugmalar <form> ichida: Enter yuboradi, asosiy tugma type="submit" bo'ladi.
  */
 export function FormDialog({
   title,
@@ -15,6 +16,7 @@ export function FormDialog({
   footer,
   size = 'md',
   className,
+  onSubmit,
   children,
 }: {
   title: ReactNode;
@@ -23,8 +25,15 @@ export function FormDialog({
   footer?: ReactNode;
   size?: keyof typeof SIZE;
   className?: string;
+  onSubmit?: () => void;
   children: ReactNode;
 }) {
+  const body = (
+    <>
+      <DialogBody>{children}</DialogBody>
+      {footer && <DialogFooter>{footer}</DialogFooter>}
+    </>
+  );
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className={cn(SIZE[size], className)} {...(description ? {} : { 'aria-describedby': undefined })}>
@@ -32,8 +41,21 @@ export function FormDialog({
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <DialogBody>{children}</DialogBody>
-        {footer && <DialogFooter>{footer}</DialogFooter>}
+        {onSubmit ? (
+          // display: contents — forma oyna tartibini (aylanadigan tana + pastki panel) buzmaydi
+          <form
+            className="contents"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              onSubmit();
+            }}
+          >
+            {body}
+          </form>
+        ) : (
+          body
+        )}
       </DialogContent>
     </Dialog>
   );

@@ -67,8 +67,9 @@ class Address(Base):
     user_id: Mapped[str] = fk("users.id", ondelete="CASCADE", name="user_id")
     label: Mapped[str | None] = mapped_column(Text)
     address_text: Mapped[str] = mapped_column("address_text", Text)
-    lat: Mapped[float] = mapped_column(Float)
-    lng: Mapped[float] = mapped_column(Float)
+    # Ixtiyoriy: joylashuv berilmasa NULL — haydovchi manzil matni bo'yicha topadi
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lng: Mapped[float | None] = mapped_column(Float, nullable=True)
     floor: Mapped[int | None] = mapped_column(Integer)
     needs_loaders: Mapped[bool] = mapped_column("needs_loaders", Boolean, default=False)
     comment: Mapped[str | None] = mapped_column(Text)

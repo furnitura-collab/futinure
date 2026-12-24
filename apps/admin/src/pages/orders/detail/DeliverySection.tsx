@@ -15,7 +15,7 @@ export function DeliverySection({ order, children }: { order: OrderDetail; child
   return (
     <SectionCard
       title={label('deliveryType', order.deliveryType)}
-      actions={a && <IconLink href={`https://yandex.uz/maps/?pt=${a.lng},${a.lat}&z=16`} icon={MapPin} label={t('order.showOnMap')} external />}
+      actions={a && <IconLink href={mapUrl(a)} icon={MapPin} label={t('order.showOnMap')} external />}
       contentClassName="space-y-1.5 text-sm"
     >
       {a && <p>{a.addressText}</p>}
@@ -27,4 +27,11 @@ export function DeliverySection({ order, children }: { order: OrderDetail; child
       {children}
     </SectionCard>
   );
+}
+
+/** Koordinata bo'lsa — nuqta, bo'lmasa (mijoz joylashuv bermagan) — manzil matni bo'yicha qidiruv */
+function mapUrl(a: { lat: number | null; lng: number | null; addressText: string }) {
+  return a.lat !== null && a.lng !== null
+    ? `https://yandex.uz/maps/?pt=${a.lng},${a.lat}&z=16`
+    : `https://yandex.uz/maps/?text=${encodeURIComponent(a.addressText)}`;
 }

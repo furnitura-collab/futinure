@@ -3,9 +3,12 @@ To'lov sxemalari — packages/shared/src/schemas/payments.ts nusxasi (to'lovlar 
 Mijozlar moliyasi sxemalari (ledger, akt-sverka, tuzatish, qaytarish) — app/modules/customers/schemas.py.
 """
 
+from pydantic import Field
+
 from app.core.schemas import Schema, Uuid, trimmed
 from app.modules.customers.schemas import PositiveMoney
 from app.modules.orders.schemas import PageLimit, PageNo, zenum
+from app.modules.orders.schemas_common import IsoDate
 
 PAYMENT_METHODS = ("CASH", "CARD_TRANSFER", "CLICK", "PAYME", "BANK_TRANSFER")
 PAYMENT_STATUSES = ("PENDING", "CONFIRMED", "REJECTED")
@@ -48,3 +51,8 @@ class PaymentListQuery(PageParams):
     status: zenum(*PAYMENT_STATUSES) | None = None  # type: ignore[valid-type]
     customer_id: Uuid | None = None
     order_id: Uuid | None = None
+    method: zenum(*PAYMENT_METHODS) | None = None  # type: ignore[valid-type]
+    # Mijoz ismi, kompaniya, telefon yoki buyurtma raqami
+    q: trimmed(2, 100) | None = None  # type: ignore[valid-type]
+    date_from: IsoDate | None = Field(default=None, alias="from")
+    date_to: IsoDate | None = Field(default=None, alias="to")

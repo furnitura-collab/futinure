@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router';
 import { normalizeUzPhone, PASSWORD_MIN } from '@mebel/shared';
 import { Callout } from '@/components/Callout';
@@ -14,6 +14,7 @@ import { api, tokenStore, type Tokens } from '@/lib/api';
 import { PANEL_ROLES, useAuth } from '@/lib/auth';
 import type { Me } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { useValidation } from '@/lib/validation';
 import { PhoneInput } from '@/components/PhoneInput';
 
 // Telefonda kattaroq maydon (barmoq va o'qish uchun); 16px shrift — iOS/WebView fokusda sahifani kattalashtirmaydi
@@ -27,14 +28,23 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  const normalized = normalizeUzPhone(phone);
+  const v = useValidation({
+    phone: !normalized && t('auth.invalidPhone'),
+    password: password.length < PASSWORD_MIN && t('common.errors.minLength', { n: PASSWORD_MIN }),
+  });
 
   if (me && PANEL_ROLES.includes(me.role)) return <Navigate to="/orders" replace />;
 
-  const normalized = normalizeUzPhone(phone);
-
-  async function submit(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
-    if (!normalized) return setError(t('auth.invalidPhone'));
+    v.submit(() => void signIn());
+  }
+
+  async function signIn() {
+    if (!normalized) return;
     setBusy(true);
     setError(null);
     try {
@@ -71,16 +81,33 @@ export function LoginPage() {
         </div>
 
         <form onSubmit={submit} className="grid gap-3.5" noValidate>
-          <FormField label={t('auth.phone')}>
+          <FormField label={t('auth.phone')} error={v.error('phone')} required>
             {(f) => (
-              <PhoneInput {...f} large className={cn(FIELD, 'pl-[3.6rem]')} autoFocus autoComplete="tel-national" enterKeyHint="next" value={phone} onChange={setPhone} />
+              <PhoneInput
+                {...f}
+                large
+                className={cn(FIELD, 'pl-[3.6rem]')}
+                autoFocus
+                autoComplete="tel-national"
+                enterKeyHint="next"
+                value={phone}
+                onChange={setPhone}
+                // Enter — parolga o'tadi (darhol yubormaydi)
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    passwordRef.current?.focus();
+                  }
+                }}
+              />
             )}
           </FormField>
-          <FormField label={t('auth.password')}>
+          <FormField label={t('auth.password')} error={v.error('password')} required>
             {(f) => (
               <div className="relative">
                 <Input
                   {...f}
+                  ref={passwordRef}
                   className={cn(FIELD, 'pr-11')}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
@@ -99,7 +126,7 @@ export function LoginPage() {
             )}
           </FormField>
           {error && <Callout tone="destructive">{error}</Callout>}
-          <Button type="submit" className="mt-1 h-12 w-full text-base sm:h-10 sm:text-sm" loading={busy} disabled={!normalized || password.length < PASSWORD_MIN}>
+          <Button type="submit" className="mt-1 h-12 w-full text-base sm:h-10 sm:text-sm" loading={busy}>
             {t('auth.submit')}
           </Button>
         </form>

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CUSTOMER_TYPES, formatDateTime, PAYMENT_METHODS, type CustomerType, type PaymentMethod } from '@mebel/shared';
 import { ChipGroup } from '@/components/ChipGroup';
-import { FormField } from '@/components/FormField';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { FormField, RequiredMark } from '@/components/FormField';
 import { OptionSelect } from '@/components/OptionSelect';
 import { SectionCard } from '@/components/SectionCard';
 import { SwitchField } from '@/components/SwitchField';
@@ -13,6 +14,7 @@ import { LOCALE_NAMES, useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { usePriceGroups } from '@/lib/catalog';
 import { useApiMutation } from '@/lib/mutation';
+import { useValidation } from '@/lib/validation';
 import type { CustomerDetail } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +31,7 @@ export function ProfileCard({ customer: c }: { customer: CustomerDetail }) {
   const [priceGroupId, setPriceGroupId] = useState(p?.priceGroupId ?? '');
   const [methods, setMethods] = useState<PaymentMethod[]>(p?.allowedPaymentMethods ?? ['CASH']);
   const [isActive, setIsActive] = useState(c.isActive);
+  const [confirmBlock, setConfirmBlock] = useState(false);
 
   const body = {
     fullName: fullName.trim() || undefined,
@@ -46,8 +49,12 @@ export function ProfileCard({ customer: c }: { customer: CustomerDetail }) {
     invalidate: [['customer', c.id], ['customers']],
     success: t('common.saved'),
   });
-  const innInvalid = type === 'COMPANY' && inn !== '' && inn.length !== 9;
-  const saveProps = { loading: save.isPending, disabled: !dirty || !methods.length || innInvalid, onClick: () => save.mutate(undefined) };
+  const v = useValidation({
+    inn: type === 'COMPANY' && inn !== '' && inn.length !== 9 && t('customer.innFormat'),
+    methods: !methods.length && t('common.errors.required'),
+  });
+  // O'zgarish bo'lmasa saqlanadigan narsa yo'q — tugma o'chiq; xato bo'lsa bosilganda ko'rsatiladi
+  const saveProps = { loading: save.isPending, disabled: !dirty, onClick: () => v.submit(() => save.mutate(undefined)) };
 
   return (
     <SectionCard title={t('customer.profile')} className="self-start" contentClassName="grid gap-3">
@@ -81,21 +88,38 @@ export function ProfileCard({ customer: c }: { customer: CustomerDetail }) {
       {type === 'COMPANY' && (
         <div className="grid grid-cols-2 gap-3">
           <FormField label={t('customer.companyName')}>{(f) => <Input {...f} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />}</FormField>
-          <FormField label={t('customer.inn')} error={innInvalid ? t('errors.validation') : null}>
+          <FormField label={t('customer.inn')} hint={t('customer.innFormat')} error={v.error('inn')}>
             {(f) => <Input {...f} inputMode="numeric" maxLength={9} value={inn} onChange={(e) => setInn(e.target.value.replace(/\D/g, ''))} />}
           </FormField>
         </div>
       )}
       <div className="grid gap-1.5">
-        <Label>{t('customer.allowedMethods')}</Label>
+        <Label className="gap-0.5">
+          {t('customer.allowedMethods')}
+          <RequiredMark title={t('common.required')} />
+        </Label>
         <ChipGroup
           label={t('customer.allowedMethods')}
           value={methods}
           onChange={setMethods}
           options={PAYMENT_METHODS.map((m) => ({ value: m, label: label('paymentMethod', m) }))}
         />
+        {v.error('methods') && <p className="text-xs text-destructive">{v.error('methods')}</p>}
       </div>
-      <SwitchField checked={isActive} onCheckedChange={setIsActive} label={isActive ? t('common.active') : t('customer.blocked')} />
+      {/* Yorliq holatga qarab o'zgarmaydi: yoqilgan — bloklangan. Bloklashdan oldin tasdiqlash */}
+      <SwitchField checked={!isActive} onCheckedChange={(blocked) => (blocked ? setConfirmBlock(true) : setIsActive(true))} label={t('customer.blocked')} />
+      <ConfirmDialog
+        open={confirmBlock}
+        onOpenChange={setConfirmBlock}
+        title={t('customer.blockTitle')}
+        description={t('customer.blockText')}
+        confirmLabel={t('customer.block')}
+        destructive
+        onConfirm={() => {
+          setIsActive(false);
+          setConfirmBlock(false);
+        }}
+      />
       {/* < lg: o'zgarish bo'lsa tugma pastki yopishgan panelga ko'chadi — forma qayerda bo'lsa ham bir bosishda saqlanadi */}
       <Button className={cn('w-full', dirty && 'max-lg:hidden')} {...saveProps}>
         {t('common.save')}

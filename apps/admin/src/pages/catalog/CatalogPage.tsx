@@ -63,23 +63,27 @@ export function CatalogPage() {
   return (
     <div>
       <PageHeader title={t('catalog.title')} description={t('catalog.subtitle')}>
-        <Button onClick={() => navigate('/catalog/new')}>{t('catalog.newProduct')}</Button>
+        {can('catalog.edit') && <Button onClick={() => navigate('/catalog/new')}>{t('catalog.newProduct')}</Button>}
       </PageHeader>
 
       <Toolbar
         className="mb-3"
         actions={
           <ToolbarActions
-            items={[
-              { icon: FolderTree, label: t('catalog.categories'), to: '/catalog/categories' },
-              {
-                icon: Download,
-                label: t('catalog.export'),
-                onClick: () => void apiDownload('/admin/catalog/export.xlsx', t('catalog.exportFile', { date: new Date().toISOString().slice(0, 10) })),
-              },
-              { icon: Upload, label: t('catalog.import'), onClick: () => setDialog('import') },
-              ...(can('prices.manage') ? [{ icon: Percent, label: t('catalog.bulkPrice'), onClick: () => setDialog('bulk') }] : []),
-            ]}
+            items={
+              can('catalog.edit')
+                ? [
+                    { icon: FolderTree, label: t('catalog.categories'), to: '/catalog/categories' },
+                    {
+                      icon: Download,
+                      label: t('catalog.export'),
+                      onClick: () => void apiDownload('/admin/catalog/export.xlsx', t('catalog.exportFile', { date: new Date().toISOString().slice(0, 10) })),
+                    },
+                    { icon: Upload, label: t('catalog.import'), onClick: () => setDialog('import') },
+                    ...(can('prices.manage') ? [{ icon: Percent, label: t('catalog.bulkPrice'), onClick: () => setDialog('bulk') }] : []),
+                  ]
+                : []
+            }
           />
         }
       >

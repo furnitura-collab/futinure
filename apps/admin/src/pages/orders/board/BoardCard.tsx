@@ -3,9 +3,10 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { formatDateTime } from '@mebel/shared';
 import { Hint } from '@/components/IconButton';
-import { MessageCircle, Store, Truck } from '@/components/icons';
+import { Store, Truck } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { useI18n } from '@/i18n';
+import { requiredPrepayment } from '../detail/TermsForm';
 import { ago, customerName } from '@/lib/format';
 import type { OrderCard } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -15,9 +16,8 @@ const CARD = 'block rounded-lg border bg-card p-3 shadow-xs pointer-coarse:p-3.5
 /** Kartaning ichi — ustundagi havola va sudralayotgan nusxa (DragOverlay) uchun umumiy */
 function CardBody({ order: o }: { order: OrderCard }) {
   const { t, money, label } = useI18n();
-  // Shartlar saqlangan, oldindan to'lov kutilmoqda (aniq avans summasi faqat tafsilotda)
-  const awaitingPayment =
-    o.status === 'NEW' && (o.paymentTerms === 'PREPAID' ? o.paidTotal < o.grandTotal : o.paymentTerms === 'ADVANCE' && o.paidTotal === 0);
+  // Shartlar saqlangan, oldindan to'lov kutilmoqda — buyurtma sahifasidagi bilan bir xil qoida
+  const awaitingPayment = o.status === 'NEW' && requiredPrepayment(o.paymentTerms, o.grandTotal, o.advanceAmount) > o.paidTotal;
   const partlyPaid = o.balanceDue > 0 && o.paidTotal > 0;
   const DeliveryIcon = o.deliveryType === 'DELIVERY' ? Truck : Store;
   return (
@@ -41,10 +41,8 @@ function CardBody({ order: o }: { order: OrderCard }) {
         <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
           {o.unreadMessages > 0 && (
             <Hint label={t('orders.unread', { n: o.unreadMessages })}>
-              <span className="flex items-center gap-0.5 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular">
-                <MessageCircle className="size-3" />
-                {o.unreadMessages}
-              </span>
+              {/* Son belgisi — faqat son; ma'nosi tooltipda */}
+              <span className="rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular">{o.unreadMessages}</span>
             </Hint>
           )}
           <Hint label={label('deliveryType', o.deliveryType)}>

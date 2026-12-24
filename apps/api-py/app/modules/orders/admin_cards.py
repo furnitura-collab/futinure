@@ -1,15 +1,15 @@
 """Admin buyurtmalari: kartalar (ro'yxat va kanban)."""
 
-import re
 from typing import Any
 
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.auth.permissions import visible_order_statuses
 from app.domain.dates import day_range
 from app.models import ChatMessage, CustomerProfile, Order, OrderItem, User
+from app.modules.customers.search import customer_match
 from app.modules.orders.schemas import AdminOrderListQuery
 
 KANBAN_STATUSES = ("NEW", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED")
@@ -76,6 +76,7 @@ async def _cards(db: AsyncSession, orders: list[Order]) -> list[dict[str, Any]]:
                 "grandTotal": o.grand_total,
                 "paidTotal": o.paid_total,
                 "paymentTerms": o.payment_terms,
+                "advanceAmount": o.advance_amount,
                 "createdAt": o.created_at,
                 "updatedAt": o.updated_at,
                 "customer": {
@@ -111,19 +112,7 @@ def _where(q: AdminOrderListQuery, role: str) -> list[Any]:
         if lt:
             conds.append(Order.created_at < lt)
     if q.q:
-        digits = re.sub(r"\D", "", q.q)
-        like = f"%{q.q}%"
-        customer = select(User.id).where(User.id == Order.customer_id).correlate(Order)
-        ors: list[Any] = [
-            Order.number.ilike(like),
-            customer.where(User.full_name.ilike(like)).exists(),
-            exists()
-            .where(CustomerProfile.user_id == Order.customer_id, CustomerProfile.company_name.ilike(like))
-            .correlate(Order),
-        ]
-        if len(digits) >= 4:
-            ors.append(customer.where(User.phone.like(f"%{digits}%")).exists())
-        conds.append(or_(*ors))
+        conds.append(or_(Order.number.ilike(f"%{q.q}%"), *customer_match(Order.customer_id, q.q)))
     return conds
 
 

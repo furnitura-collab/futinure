@@ -19,7 +19,7 @@ export function StatCard({
   tone?: Tone;
   loading?: boolean;
   to?: string;
-  /** Qiymatni ton rangida ko'rsatish (masalan muddati o'tgan qarz) */
+  /** Qiymatni ton rangida ko'rsatish (masalan qarz) */
   emphasize?: boolean;
 }) {
   const body = (

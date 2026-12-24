@@ -171,6 +171,15 @@ async def test_address_outside_uzbekistan_422(ctx: Ctx, auth: dict[str, str]):
     assert res.status_code == 422
 
 
+async def test_address_without_coords(ctx: Ctx, auth: dict[str, str]):
+    # Joylashuv berilmasa — NULL (haydovchi matn bo'yicha topadi); faqat bittasi — 422
+    body = {k: v for k, v in ADDRESS.items() if k not in ("lat", "lng")}
+    res = await ctx.http.post("/api/v1/addresses", headers=auth, json=body)
+    assert res.status_code == 201
+    assert_matches(res.json(), {"lat": None, "lng": None})
+    assert (await ctx.http.post("/api/v1/addresses", headers=auth, json={**body, "lat": 41.3})).status_code == 422
+
+
 async def test_foreign_address_invisible_and_immutable(ctx: Ctx, auth: dict[str, str]):
     res = await ctx.http.post("/api/v1/addresses", headers=auth, json=ADDRESS)
     assert res.status_code == 201

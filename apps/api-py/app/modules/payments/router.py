@@ -6,7 +6,7 @@ Mijozlar servislari (ro'yxat, kartochka, ledger, akt-sverka, tuzatish, qaytarish
 
 from typing import Annotated
 
-from fastapi import Depends, File, UploadFile
+from fastapi import Depends, File, Response, UploadFile
 
 from app.auth.deps import AuthUser, require_roles
 from app.auth.permissions import Can
@@ -14,9 +14,12 @@ from app.core.files import read_upload
 from app.core.http import api_router
 from app.core.params import UuidPath
 from app.db import Db, transaction
+from app.domain.dates import business_date
+from app.modules.catalog.excel_export import XLSX_TYPE
 from app.modules.catalog.schemas import query_model
 from app.modules.customers import admin as customers
 from app.modules.customers import finance
+from app.modules.customers.receivables_export import receivables_xlsx
 from app.modules.customers.schemas import (
     AdminCustomerListQuery,
     AdminCustomerUpdate,
@@ -181,3 +184,10 @@ async def customer_refund(u: PaymentsAdjust, id: UuidPath, body: Annotated[Refun
 @router.get("/admin/reports/receivables")
 async def receivables(u: CustomersManage, db: Db):
     return await customers.receivables(db)
+
+
+@router.get("/admin/reports/receivables.xlsx")
+async def receivables_export(u: CustomersManage, db: Db):
+    buf = receivables_xlsx(await customers.receivables(db))
+    day = business_date()
+    return Response(buf, media_type=XLSX_TYPE, headers={"Content-Disposition": f'attachment; filename="debitorlik-{day}.xlsx"'})

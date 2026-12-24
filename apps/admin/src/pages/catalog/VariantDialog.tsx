@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { ATTRIBUTE_KEYS, attributeLabel, type Locale } from '@mebel/shared';
+import { useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { FormDialog } from '@/components/FormDialog';
 import { FormField } from '@/components/FormField';
@@ -12,23 +13,30 @@ import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApiMutation } from '@/lib/mutation';
+import { useValidation } from '@/lib/validation';
 import type { AdminProduct, AdminVariant } from '@/lib/types';
 import { AttributesEditor, GroupPricesEditor, PriceHistory, TiersEditor, type Pair, type Tier } from './VariantPricing';
 
-const attrsToPairs = (a: Record<string, string | number>): Pair[] => Object.entries(a).map(([key, value]) => ({ key, value: String(value) }));
+/** Formada kalit o'rniga nomi ("color" → "Rang"); saqlashda nom kalitga qaytadi */
+const attrsToPairs = (a: Record<string, string | number>, locale: Locale): Pair[] =>
+  Object.entries(a).map(([key, value]) => ({ key: attributeLabel(key, locale), value: String(value) }));
+const labelToKey = (name: string, locale: Locale) => ATTRIBUTE_KEYS.find((k) => attributeLabel(k, locale) === name) ?? name;
 /** "16" → 16, "0190" (kod) matn bo'lib qoladi — backend Excel import bilan bir xil qoida */
-const pairsToAttrs = (pairs: Pair[]) =>
+const pairsToAttrs = (pairs: Pair[], locale: Locale) =>
   Object.fromEntries(
     pairs
       .filter((p) => p.key.trim() && p.value.trim())
-      .map((p) => [p.key.trim(), /^-?(0|[1-9]\d*)([.,]\d+)?$/.test(p.value.trim()) ? Number(p.value.replace(',', '.')) : p.value.trim()]),
+      .map((p) => [
+        labelToKey(p.key.trim(), locale),
+        /^-?(0|[1-9]\d*)([.,]\d+)?$/.test(p.value.trim()) ? Number(p.value.replace(',', '.')) : p.value.trim(),
+      ]),
   );
 
 export function VariantDialog({ product, variant, onClose }: { product: AdminProduct; variant: AdminVariant | null; onClose: () => void }) {
-  const { t, label } = useI18n();
+  const { t, label, locale } = useI18n();
   const { can } = useAuth();
   const [sku, setSku] = useState(variant?.sku ?? '');
-  const [pairs, setPairs] = useState<Pair[]>(() => (variant ? attrsToPairs(variant.attributes) : [{ key: 'color', value: '' }]));
+  const [pairs, setPairs] = useState<Pair[]>(() => (variant ? attrsToPairs(variant.attributes, locale) : [{ key: attributeLabel('color', locale), value: '' }]));
   const [basePrice, setBasePrice] = useState(variant?.basePrice ?? 0);
   const [lowStock, setLowStock] = useState(variant?.lowStockThreshold ?? '0');
   const [onOrder, setOnOrder] = useState(variant?.onOrder ?? false);
@@ -40,26 +48,34 @@ export function VariantDialog({ product, variant, onClose }: { product: AdminPro
   );
   const [deleting, setDeleting] = useState(false);
   const unit = label('unit', product.unit);
+  // Yangi variant: birinchi so'rov muvaffaqiyatli bo'lib keyingisi yiqilsa, qayta saqlash dublikat yaratmasin
+  const createdId = useRef<string | null>(null);
+  const v = useValidation({
+    sku: !sku.trim() && t('common.errors.required'),
+    basePrice: basePrice <= 0 && t('common.errors.positive'),
+  });
 
   const save = useApiMutation(
     async () => {
       const body = {
         sku: sku.trim(),
-        attributes: pairsToAttrs(pairs),
+        attributes: pairsToAttrs(pairs, locale),
         basePrice,
         lowStockThreshold: lowStock.replace(',', '.') || '0',
         onOrder,
-        leadTimeDays: leadTime ? Number(leadTime) : null,
+        leadTimeDays: onOrder && leadTime ? Number(leadTime) : null,
         isActive,
       };
-      const v = variant
-        ? await api<AdminVariant>(`/admin/variants/${variant.id}`, { method: 'PATCH', body })
+      const id = variant?.id ?? createdId.current;
+      const saved = id
+        ? await api<AdminVariant>(`/admin/variants/${id}`, { method: 'PATCH', body })
         : await api<AdminVariant>(`/admin/products/${product.id}/variants`, { body });
-      await api(`/admin/variants/${v.id}/price-tiers`, {
+      createdId.current = saved.id;
+      await api(`/admin/variants/${saved.id}/price-tiers`, {
         method: 'PUT',
         body: tiers.filter((x) => x.minQty && x.price > 0).map((x) => ({ minQty: x.minQty.replace(',', '.'), price: x.price })),
       });
-      await api(`/admin/variants/${v.id}/group-prices`, {
+      await api(`/admin/variants/${saved.id}/group-prices`, {
         method: 'PUT',
         body: Object.entries(groupPrices)
           .filter(([, price]) => price > 0)
@@ -78,6 +94,7 @@ export function VariantDialog({ product, variant, onClose }: { product: AdminPro
     <FormDialog
       size="xl"
       onClose={onClose}
+      onSubmit={() => v.submit(() => save.mutate(undefined))}
       title={variant ? t('variant.title', { sku: variant.sku }) : t('variant.newTitle')}
       footer={
         <>
@@ -87,7 +104,7 @@ export function VariantDialog({ product, variant, onClose }: { product: AdminPro
           <Button variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={save.isPending} disabled={!sku.trim() || basePrice <= 0} onClick={() => save.mutate(undefined)}>
+          <Button type="submit" loading={save.isPending}>
             {t('common.save')}
           </Button>
         </>
@@ -96,19 +113,25 @@ export function VariantDialog({ product, variant, onClose }: { product: AdminPro
       <div className="grid gap-4 md:grid-cols-2">
         <div className="grid content-start gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label={t('variant.sku')}>{(f) => <Input {...f} value={sku} onChange={(e) => setSku(e.target.value)} />}</FormField>
-            <FormField label={t('variant.basePrice', { unit })}>{(f) => <MoneyInput {...f} value={basePrice} onChange={setBasePrice} />}</FormField>
-            <FormField label={t('variant.lowStock')}>
-              {(f) => <Input {...f} inputMode="decimal" value={lowStock} onChange={(e) => setLowStock(e.target.value)} />}
+            <FormField label={t('variant.sku')} error={v.error('sku')} required>
+              {(f) => <Input {...f} value={sku} onChange={(e) => setSku(e.target.value)} />}
             </FormField>
-            <FormField label={t('variant.leadTime')} hint={t('variant.leadTimeHint')}>
-              {(f) => <Input {...f} inputMode="numeric" value={leadTime} onChange={(e) => setLeadTime(e.target.value.replace(/\D/g, ''))} />}
+            <FormField label={t('variant.basePrice', { unit })} error={v.error('basePrice')} required>
+              {(f) => <MoneyInput {...f} value={basePrice} onChange={setBasePrice} />}
+            </FormField>
+            <FormField label={t('variant.lowStock')} hint={t('variant.lowStockHint')}>
+              {(f) => <Input {...f} inputMode="decimal" value={lowStock} onChange={(e) => setLowStock(e.target.value)} />}
             </FormField>
           </div>
           <div className="grid gap-1">
-            <SwitchField checked={onOrder} onCheckedChange={setOnOrder} label={t('variant.onOrder')} />
             <SwitchField checked={isActive} onCheckedChange={setIsActive} label={t('variant.onSale')} />
+            <SwitchField checked={onOrder} onCheckedChange={setOnOrder} label={t('variant.onOrder')} />
           </div>
+          {onOrder && (
+            <FormField label={t('variant.leadTime')} className="sm:max-w-[calc(50%-0.5rem)]">
+              {(f) => <Input {...f} inputMode="numeric" value={leadTime} onChange={(e) => setLeadTime(e.target.value.replace(/\D/g, ''))} />}
+            </FormField>
+          )}
           <AttributesEditor pairs={pairs} onChange={setPairs} />
         </div>
 

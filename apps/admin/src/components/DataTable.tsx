@@ -60,9 +60,11 @@ export function DataTable<T>({
 }) {
   const { t } = useI18n();
   const [sort, setSort] = useState<Sort>(null);
+  // Server sahifalaydi: bir nechta sahifa bo'lsa saralash faqat joriy sahifani tartiblab chalg'itadi — o'chiriladi
+  const sortable = !pagination || pagination.total <= pagination.limit;
 
   const sorted = useMemo(() => {
-    if (!rows || !sort) return rows;
+    if (!rows || !sort || !sortable) return rows;
     const get = columns.find((c) => c.id === sort.id)?.sortValue;
     if (!get) return rows;
     const dir = sort.dir === 'asc' ? 1 : -1;
@@ -74,7 +76,7 @@ export function DataTable<T>({
       if (y === null) return -1;
       return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
     });
-  }, [rows, sort, columns]);
+  }, [rows, sort, columns, sortable]);
 
   const toggleSort = (id: string) =>
     setSort((s) => (s?.id !== id ? { id, dir: 'asc' } : s.dir === 'asc' ? { id, dir: 'desc' } : null));
@@ -116,14 +118,14 @@ export function DataTable<T>({
         <TableHeader className="bg-muted/30">
           <TableRow className="hover:bg-transparent">
             {columns.map((c) => {
-              const active = sort?.id === c.id ? sort.dir : null;
+              const active = sortable && sort?.id === c.id ? sort.dir : null;
               return (
                 <TableHead
                   key={c.id}
                   aria-sort={active === 'asc' ? 'ascending' : active === 'desc' ? 'descending' : undefined}
                   className={cn('h-9 px-4 text-[11px] font-medium tracking-wide text-muted-foreground uppercase', cellCls(c))}
                 >
-                  {c.sortValue ? (
+                  {c.sortValue && sortable ? (
                     <button
                       type="button"
                       onClick={() => toggleSort(c.id)}

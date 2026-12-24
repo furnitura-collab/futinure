@@ -52,6 +52,7 @@ PUT    /admin/products/{id}/images/order                    perm:catalog.edit
 DELETE /admin/products/{id}/images/{image_id}               perm:catalog.edit
 POST   /admin/products/{id}/variants                        perm:catalog.edit
 GET    /admin/reports/receivables                           perm:customers.manage
+GET    /admin/reports/receivables.xlsx                      perm:customers.manage
 GET    /admin/staff                                         perm:staff.manage
 POST   /admin/staff                                         perm:staff.manage
 PATCH  /admin/staff/{id}                                    perm:staff.manage

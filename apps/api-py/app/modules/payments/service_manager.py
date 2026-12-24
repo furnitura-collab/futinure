@@ -2,14 +2,16 @@
 
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.auth.deps import AuthUser
 from app.core.errors import AppError
 from app.db import transaction
-from app.models import CustomerProfile, Payment, Setting, Upload, utcnow
+from app.domain.dates import day_range
+from app.models import CustomerProfile, Order, Payment, Setting, Upload, utcnow
+from app.modules.customers.search import customer_match
 from app.modules.orders.lock import lock_order
 from app.modules.payments.schemas import AdminPaymentInput, PaymentListQuery
 from app.modules.payments.service_common import (
@@ -36,6 +38,17 @@ async def list_payments(db: AsyncSession, q: PaymentListQuery) -> dict[str, Any]
         conds.append(Payment.customer_id == q.customer_id)
     if q.order_id:
         conds.append(Payment.order_id == q.order_id)
+    if q.method:
+        conds.append(Payment.method == q.method)
+    if q.date_from or q.date_to:
+        gte, lt = day_range(q.date_from, q.date_to)
+        if gte:
+            conds.append(Payment.created_at >= gte)
+        if lt:
+            conds.append(Payment.created_at < lt)
+    if q.q:
+        order_no = exists().where(Order.id == Payment.order_id, Order.number.ilike(f"%{q.q}%"))
+        conds.append(or_(order_no, *customer_match(Payment.customer_id, q.q)))
     # Tasdiq navbatida eng eskisi birinchi
     order_by = Payment.created_at.asc() if q.status == "PENDING" else Payment.created_at.desc()
     rows = await db.scalars(

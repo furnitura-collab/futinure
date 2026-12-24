@@ -76,9 +76,11 @@ const router = createBrowserRouter(
         { path: 'orders', element: guard('orders.view', page('orders')) },
         { path: 'orders/:id', element: guard('orders.view', page('order')) },
         { path: 'payments', element: guard('payments.manage', page('payments')) },
-        { path: 'catalog', element: guard('catalog.edit', page('catalog')) },
+        // Ko'rish — catalog.view (omborchi ham); tahrir amallari sahifa ichida catalog.edit bilan
+        { path: 'catalog', element: guard('catalog.view', page('catalog')) },
         { path: 'catalog/categories', element: guard('catalog.edit', page('categories')) },
-        { path: 'catalog/:id', element: guard('catalog.edit', page('product')) },
+        { path: 'catalog/new', element: guard('catalog.edit', page('product')) },
+        { path: 'catalog/:id', element: guard('catalog.view', page('product')) },
         { path: 'stock', element: guard('stock.manage', page('stock')) },
         { path: 'customers', element: guard('customers.manage', page('customers')) },
         { path: 'customers/:id', element: guard('customers.manage', page('customer')) },

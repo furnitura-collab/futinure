@@ -26,6 +26,7 @@ export interface OrderCard {
   deliveryType: DeliveryType;
   grandTotal: number;
   paidTotal: number;
+  advanceAmount: number;
   balanceDue: number;
   paymentTerms: PaymentTerms | null;
   createdAt: string;
@@ -91,7 +92,7 @@ export interface OrderDetail extends Omit<OrderCard, 'itemsCount' | 'unreadMessa
   customerComment: string | null;
   cancelReason: string | null;
   totalWeightKg: string;
-  addressSnapshot: { addressText: string; floor: number | null; lat: number; lng: number; comment: string | null; needsLoaders: boolean } | null;
+  addressSnapshot: { addressText: string; floor: number | null; lat: number | null; lng: number | null; comment: string | null; needsLoaders: boolean } | null;
   pickupWarehouse: { id: string; name: string; addressText: string } | null;
   customer: CustomerBrief & {
     customerProfile: {

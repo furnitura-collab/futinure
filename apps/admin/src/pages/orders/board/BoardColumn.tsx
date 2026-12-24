@@ -1,4 +1,5 @@
 import { useDroppable } from '@dnd-kit/core';
+import { Link, useSearchParams } from 'react-router';
 import type { Role } from '@mebel/shared';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useI18n } from '@/i18n';
@@ -34,10 +35,22 @@ export function BoardColumn({ column: col, role, target, busyId }: { column: Kan
           <BoardCard key={o.id} order={o} movable={isMovable(o, role)} busy={busyId === o.id} />
         ))}
         {col.items.length === 0 && <p className="py-6 text-center text-xs text-muted-foreground">{t('orders.columnEmpty')}</p>}
-        {col.total > col.items.length && (
-          <p className="py-2 text-center text-xs text-muted-foreground">{t('orders.more', { n: col.total - col.items.length })}</p>
-        )}
+        {col.total > col.items.length && <MoreLink column={col} />}
       </div>
     </section>
+  );
+}
+
+/** Ustunga sig'magan buyurtmalar — shu status bilan jadval ko'rinishiga havola (boshqa filtrlar saqlanadi) */
+function MoreLink({ column: col }: { column: KanbanColumn }) {
+  const { t } = useI18n();
+  const [params] = useSearchParams();
+  const next = new URLSearchParams(params);
+  next.set('view', 'list');
+  next.set('status', col.status);
+  return (
+    <Link to={{ search: next.toString() }} className="block py-2 text-center text-xs text-primary hover:underline">
+      {t('orders.more', { n: col.total - col.items.length })}
+    </Link>
   );
 }

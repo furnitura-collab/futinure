@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DropZone } from '@/components/dnd/DropZone';
 import { SortableList } from '@/components/dnd/SortableList';
 import { IconButton } from '@/components/IconButton';
@@ -5,14 +8,39 @@ import { SectionCard } from '@/components/SectionCard';
 import { Star, Trash } from '@/components/icons';
 import { useI18n } from '@/i18n';
 import { api, fileUrl } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { useImageReorder } from '@/lib/catalog';
 import { useApiMutation } from '@/lib/mutation';
 import type { AdminProduct } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_BYTES = 5 * 1024 * 1024;
 
 export function ImagesCard({ product }: { product: AdminProduct }) {
+  const { can } = useAuth();
+  // Faqat ko'rish huquqi (catalog.view) — rasmlar oddiy panjara, amallarsiz
+  return can('catalog.edit') ? <EditableImages product={product} /> : <ImagesView product={product} />;
+}
+
+function ImagesView({ product }: { product: AdminProduct }) {
+  const { t } = useI18n();
+  if (!product.images.length) return null;
+  return (
+    <SectionCard title={t('product.images')} contentClassName="grid grid-cols-3 gap-2">
+      {product.images.map((img, i) => (
+        <img
+          key={img.id}
+          src={fileUrl(img.url)}
+          alt=""
+          className={cn('aspect-square w-full rounded-lg object-cover ring-1', i === 0 ? 'ring-2 ring-primary' : 'ring-border')}
+        />
+      ))}
+    </SectionCard>
+  );
+}
+
+function EditableImages({ product }: { product: AdminProduct }) {
   const { t } = useI18n();
   const invalidate = [['product', product.id], ['products']];
   const reorder = useImageReorder(product.id);
@@ -30,7 +58,12 @@ export function ImagesCard({ product }: { product: AdminProduct }) {
       ),
     { invalidate, success: t('product.imageAdded') },
   );
-  const remove = useApiMutation((imageId: string) => api(`/admin/products/${product.id}/images/${imageId}`, { method: 'DELETE' }), { invalidate });
+  const [removing, setRemoving] = useState<string | null>(null);
+  const remove = useApiMutation((imageId: string) => api(`/admin/products/${product.id}/images/${imageId}`, { method: 'DELETE' }), {
+    invalidate,
+    success: t('common.deleted'),
+    onSuccess: () => setRemoving(null),
+  });
 
   return (
     // Sensorli ekranda hover yo'q — rasm amallari doim ko'rinadi (pointer-fine'da hover bilan)
@@ -73,7 +106,7 @@ export function ImagesCard({ product }: { product: AdminProduct }) {
                     variant="secondary"
                     className="text-destructive"
                     label={t('common.delete')}
-                    onClick={() => remove.mutate(img.id)}
+                    onClick={() => setRemoving(img.id)}
                   />
                 </div>
               </div>
@@ -86,12 +119,23 @@ export function ImagesCard({ product }: { product: AdminProduct }) {
         multiple
         disabled={upload.isPending}
         onFiles={(files) => {
-          // Zonaga istalgan fayl tashlanishi mumkin — accept faqat tanlash oynasini cheklaydi
-          const images = files.filter((f) => IMAGE_TYPES.includes(f.type));
+          // Zonaga istalgan fayl tashlanishi mumkin — accept faqat tanlash oynasini cheklaydi. Rad etilgani aytiladi
+          const images = files.filter((f) => IMAGE_TYPES.includes(f.type) && f.size <= MAX_BYTES);
+          const rejected = files.filter((f) => !images.includes(f));
+          if (rejected.length) toast.error(t('product.imagesRejected', { names: rejected.map((f) => f.name).join(', ') }));
           if (images.length) upload.mutate(images);
         }}
         hint={t('product.imagesHint')}
         className="py-4"
+      />
+      <ConfirmDialog
+        open={!!removing}
+        onOpenChange={(o) => !o && setRemoving(null)}
+        title={t('product.imageDeleteTitle')}
+        confirmLabel={t('common.delete')}
+        destructive
+        loading={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing)}
       />
     </SectionCard>
   );

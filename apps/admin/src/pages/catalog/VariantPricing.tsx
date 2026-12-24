@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { formatDateTime } from '@mebel/shared';
+import { ATTRIBUTE_KEYS, attributeLabel, formatDateTime } from '@mebel/shared';
+import { useId } from 'react';
 import { MoneyInput } from '@/components/MoneyInput';
 import { IconButton } from '@/components/IconButton';
 import { Plus, Trash } from '@/components/icons';
@@ -28,15 +29,31 @@ function RemoveRow({ onClick }: { onClick: () => void }) {
   return <IconButton icon={Trash} size="icon" variant="ghost-destructive" label={t('common.delete')} onClick={onClick} />;
 }
 
+/**
+ * Xususiyat kaliti: ma'lum kalitlar ro'yxatdan nomi bilan tanlanadi ("Rang" → color), boshqasi qo'lda yoziladi.
+ * Formada nom ko'rinadi; saqlashda pairsToAttrs (VariantDialog) kalitga qaytaradi.
+ */
 export function AttributesEditor({ pairs, onChange }: { pairs: Pair[]; onChange: (p: Pair[]) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const listId = useId();
   return (
     <div className="grid gap-2">
       <ListHeader label={t('variant.attributes')} addLabel={t('variant.addAttr')} onAdd={() => onChange([...pairs, { key: '', value: '' }])} />
+      <datalist id={listId}>
+        {ATTRIBUTE_KEYS.map((k) => (
+          <option key={k} value={attributeLabel(k, locale)} />
+        ))}
+      </datalist>
       {pairs.map((p, i) => (
         <div key={i} className="flex gap-2">
-          <Input aria-label={t('variant.attributes')} placeholder={t('variant.attrKey')} value={p.key} onChange={(e) => onChange(update(pairs, i, { key: e.target.value }))} />
-          <Input aria-label={t('variant.attributes')} placeholder={t('variant.attrValue')} value={p.value} onChange={(e) => onChange(update(pairs, i, { value: e.target.value }))} />
+          <Input
+            aria-label={t('variant.attrName')}
+            list={listId}
+            placeholder={t('variant.attrKey')}
+            value={p.key}
+            onChange={(e) => onChange(update(pairs, i, { key: e.target.value }))}
+          />
+          <Input aria-label={t('variant.attrValueLabel')} placeholder={t('variant.attrValue')} value={p.value} onChange={(e) => onChange(update(pairs, i, { value: e.target.value }))} />
           <RemoveRow onClick={() => onChange(pairs.filter((_, j) => j !== i))} />
         </div>
       ))}

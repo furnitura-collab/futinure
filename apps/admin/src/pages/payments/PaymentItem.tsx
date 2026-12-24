@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatDateTime, formatPhone } from '@mebel/shared';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { IconButton } from '@/components/IconButton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ReceiptText } from '@/components/icons';
@@ -21,7 +22,7 @@ const PAIR = 'max-sm:h-10 max-sm:flex-1';
  */
 export function PaymentItem({ payment: p }: { payment: PaymentRow }) {
   const { t, money, label } = useI18n();
-  const [dialog, setDialog] = useState<'receipt' | 'reject' | null>(null);
+  const [dialog, setDialog] = useState<'receipt' | 'reject' | 'confirm' | null>(null);
   const confirm = useApiMutation(() => api(`/admin/payments/${p.id}/confirm`, { method: 'POST' }), {
     invalidate: [['payments'], ['orders'], ...(p.orderId ? [['order', p.orderId]] : [])],
     success: t('payments.confirmedToast', { amount: money(p.amount) }),
@@ -30,12 +31,20 @@ export function PaymentItem({ payment: p }: { payment: PaymentRow }) {
   const pending = p.status === 'PENDING';
   const due = p.order ? p.order.grandTotal - p.order.paidTotal : null;
 
-  const decide = pending && (
+  // Ro'yxatdan bir bosishda pul tasdiqlanmaydi: chek bo'lsa — avval chek ko'rinadi, bo'lmasa — tasdiqlash oynasi.
+  // Chek oynasining o'zida (direct) — darhol tasdiqlanadi
+  const decide = (direct: boolean) =>
+    pending && (
     <>
       <Button size="sm" variant="ghost-destructive" className={PAIR} onClick={() => setDialog('reject')}>
         {t('payments.reject')}
       </Button>
-      <Button size="sm" className={PAIR} loading={confirm.isPending} onClick={() => confirm.mutate(undefined)}>
+      <Button
+        size="sm"
+        className={PAIR}
+        loading={confirm.isPending}
+        onClick={() => (direct ? confirm.mutate(undefined) : setDialog(p.receipt ? 'receipt' : 'confirm'))}
+      >
         {t('payments.confirm')}
       </Button>
     </>
@@ -74,18 +83,27 @@ export function PaymentItem({ payment: p }: { payment: PaymentRow }) {
       {(p.receipt || pending) && (
         <div className="flex shrink-0 items-center gap-1.5 max-sm:w-full">
           {p.receipt && <IconButton icon={ReceiptText} label={t('payments.showReceipt')} variant="outline" className="max-sm:size-10" onClick={() => setDialog('receipt')} />}
-          {decide}
+          {decide(false)}
         </div>
       )}
       {dialog === 'receipt' && p.receipt && (
         <ReceiptDialog
           payment={p}
           mimeType={p.receipt.mimeType}
-          actions={decide && <div className="flex w-full gap-2 sm:w-auto">{decide}</div>}
+          actions={pending && <div className="flex w-full gap-2 sm:w-auto">{decide(true)}</div>}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'reject' && <RejectDialog payment={p} onClose={() => setDialog(null)} />}
+      <ConfirmDialog
+        open={dialog === 'confirm'}
+        onOpenChange={(o) => !o && setDialog(null)}
+        title={t('payments.confirmTitle', { amount: money(p.amount) })}
+        description={t('payments.confirmText', { customer: p.customer ? customerName(p.customer) : '—', method: label('paymentMethod', p.method) })}
+        confirmLabel={t('payments.confirm')}
+        loading={confirm.isPending}
+        onConfirm={() => confirm.mutate(undefined)}
+      />
     </li>
   );
 }

@@ -19,6 +19,7 @@ export function ToolbarActions({ items }: { items: ToolbarAction[] }) {
   const phone = usePhone();
   const navigate = useNavigate();
 
+  if (items.length === 0) return null;
   if (!phone) return items.map((a) => <IconButton key={a.label} icon={a.icon} label={a.label} to={a.to} onClick={a.onClick} />);
 
   return (

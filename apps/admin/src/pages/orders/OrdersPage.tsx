@@ -69,13 +69,15 @@ export function OrdersPage() {
       <Toolbar>
         <FilterBar
           search={<SearchInput value={q} onChange={setQ} placeholder={t('orders.search')} loading={kanban.isFetching && !!filters.q} />}
-          onReset={() =>
+          onReset={() => {
+            setQ('');
             setParams((p) => {
               p.delete('scope');
               p.delete('status');
+              p.delete('q');
               return p;
-            })
-          }
+            });
+          }}
           filters={[
             // Menejer bo'yicha filtr — boshqaruvchilarga (omborchiga ma'nosiz)
             ...(can('orders.manage')

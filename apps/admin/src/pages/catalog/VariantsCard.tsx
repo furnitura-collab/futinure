@@ -5,12 +5,14 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { IconButton } from '@/components/IconButton';
 import { PackagePlus, Pencil, Plus } from '@/components/icons';
 import { useI18n } from '@/i18n';
+import { useAuth } from '@/lib/auth';
 import { attrsText } from '@/lib/catalog';
 import type { AdminProduct, AdminVariant } from '@/lib/types';
 import { StockDialog } from '../stock/StockDialog';
 import { VariantDialog } from './VariantDialog';
 
 export function VariantsCard({ product }: { product: AdminProduct }) {
+  const { can } = useAuth();
   const { t, money, label } = useI18n();
   const [editing, setEditing] = useState<AdminVariant | 'new' | null>(null);
   const [stockFor, setStockFor] = useState<AdminVariant | null>(null);
@@ -73,8 +75,8 @@ export function VariantsCard({ product }: { product: AdminProduct }) {
       align: 'right',
       cell: (v) => (
         <div className="flex justify-end gap-0.5">
-          <IconButton icon={PackagePlus} label={t('product.stockAction')} onClick={() => setStockFor(v)} />
-          <IconButton icon={Pencil} label={t('common.edit')} onClick={() => setEditing(v)} />
+          {can('stock.manage') && <IconButton icon={PackagePlus} label={t('product.stockAction')} onClick={() => setStockFor(v)} />}
+          {can('catalog.edit') && <IconButton icon={Pencil} label={t('common.edit')} onClick={() => setEditing(v)} />}
         </div>
       ),
     },
@@ -84,7 +86,7 @@ export function VariantsCard({ product }: { product: AdminProduct }) {
     <SectionCard
       flush
       title={t('product.variants', { n: product.variants.length })}
-      actions={<IconButton icon={Plus} variant="outline" label={t('product.addVariant')} onClick={() => setEditing('new')} />}
+      actions={can('catalog.edit') && <IconButton icon={Plus} variant="outline" label={t('product.addVariant')} onClick={() => setEditing('new')} />}
     >
       <DataTable
         bare

@@ -31,11 +31,10 @@ export function StaffSheet({ member, onClose }: { member: StaffMember | null; on
   const [phone, setPhone] = useState(formatUzPhoneInput(member?.phone ?? ''));
   const [role, setRole] = useState<Role>(member?.role ?? 'MANAGER');
   const [password, setPassword] = useState('');
-  const [isActive, setIsActive] = useState(member?.isActive ?? true);
   const [submitted, setSubmitted] = useState(false);
 
   const parsed = member
-    ? updateStaffSchema.safeParse({ fullName, ...(!self && { role, isActive }) })
+    ? updateStaffSchema.safeParse({ fullName, ...(!self && { role }) })
     : createStaffSchema.safeParse({ fullName, phone, role, password });
   const errors = new Set(parsed.success ? [] : parsed.error.issues.map((i) => String(i.path[0])));
   const errorFor = (f: Field) => (submitted && errors.has(f) ? t(FIELD_ERROR[f], { min: PASSWORD_MIN }) : null);
@@ -85,7 +84,6 @@ export function StaffSheet({ member, onClose }: { member: StaffMember | null; on
                 {(f) => <Input {...f} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
               </FormField>
             )}
-            {member && !self && <SwitchField checked={isActive} onCheckedChange={setIsActive} label={isActive ? t('staff.active') : t('staff.blocked')} />}
           </div>
           <SheetFooter className="flex-row justify-end border-t p-4">
             <Button variant="outline" className="max-sm:flex-1" onClick={onClose}>

@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useApiMutation } from '@/lib/mutation';
+import { useValidation } from '@/lib/validation';
 import type { PaymentRow } from '@/lib/types';
 
 /** Chek oynada: yangi tabga o'tmasdan ko'rib, shu yerning o'zida tasdiqlash/rad etish */
@@ -39,22 +40,24 @@ export function RejectDialog({ payment, onClose }: { payment: PaymentRow; onClos
     success: t('payments.rejectedToast'),
     onSuccess: onClose,
   });
+  const v = useValidation({ reason: reason.trim().length < 3 && t('common.errors.minLength', { n: 3 }) });
   return (
     <FormDialog
       onClose={onClose}
+      onSubmit={() => v.submit(() => reject.mutate(undefined))}
       title={t('payments.rejectTitle', { amount: money(payment.amount) })}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button variant="destructive" loading={reject.isPending} disabled={reason.trim().length < 3} onClick={() => reject.mutate(undefined)}>
+          <Button type="submit" variant="destructive" loading={reject.isPending}>
             {t('payments.reject')}
           </Button>
         </>
       }
     >
-      <FormField label={t('payments.reasonLabel')}>
+      <FormField label={t('payments.reasonLabel')} error={v.error('reason')} required>
         {(f) => <Textarea {...f} rows={3} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('payments.reasonPlaceholder')} />}
       </FormField>
     </FormDialog>

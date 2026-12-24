@@ -1,4 +1,7 @@
+import io
+
 import pytest
+from openpyxl import load_workbook
 from sqlalchemy import update
 
 from app.models import CustomerProfile
@@ -104,6 +107,10 @@ async def test_receivables_report_biggest_debt_first(ctx: Ctx, debt_env: Env):
         (env.customer.user.id, 4_648_000),
         (other.user.id, 28_000),
     ]
+    # Excel: sarlavha, qarzdorlar (eng kattasi birinchi), bo'sh qator, jami
+    res = expect(await ctx.http.get("/api/v1/admin/reports/receivables.xlsx", headers=env.manager), 200)
+    rows = list(load_workbook(io.BytesIO(res.content)).active.iter_rows(values_only=True))
+    assert [r[3] for r in rows] == ["Qarz, so'm", 4_648_000, 28_000, None, 4_676_000]
 
 
 async def test_reconciliation_opening_plus_debit_minus_credit_equals_closing(ctx: Ctx, debt_env: Env):

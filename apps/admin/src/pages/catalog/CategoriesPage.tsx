@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { IconButton } from '@/components/IconButton';
 import { PageHeader } from '@/components/PageHeader';
 import { SectionCard } from '@/components/SectionCard';
-import { Plus, Trash } from '@/components/icons';
+import { Plus } from '@/components/icons';
 import { Input } from '@/components/ui/input';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth';
 import { useBrands, usePriceGroups } from '@/lib/catalog';
 import { useApiMutation } from '@/lib/mutation';
 import { CategoryTree } from './CategoryTree';
+import { NamedRow } from './NamedRow';
 
 export function CategoriesPage() {
   const { t } = useI18n();
@@ -46,25 +47,28 @@ function AddForm({ placeholder, onAdd, loading }: { placeholder: string; onAdd: 
 function BrandsCard() {
   const { t } = useI18n();
   const brands = useBrands();
-  const add = useApiMutation((name: string) => api('/admin/brands', { body: { name } }), { invalidate: [['brands']] });
-  const remove = useApiMutation((id: string) => api(`/admin/brands/${id}`, { method: 'DELETE' }), { invalidate: [['brands']] });
+  const invalidate = [['brands'], ['products']];
+  const add = useApiMutation((name: string) => api('/admin/brands', { body: { name } }), { invalidate });
+  const rename = useApiMutation((v: { id: string; name: string }) => api(`/admin/brands/${v.id}`, { method: 'PATCH', body: { name: v.name } }), {
+    invalidate,
+    success: t('common.saved'),
+  });
+  const remove = useApiMutation((id: string) => api(`/admin/brands/${id}`, { method: 'DELETE' }), { invalidate, success: t('common.deleted') });
   return (
     <SectionCard title={t('categories.brands')}>
       <AddForm placeholder={t('categories.newBrand')} loading={add.isPending} onAdd={(name, reset) => add.mutate(name, { onSuccess: reset })} />
       <ul className="divide-y text-sm">
         {brands.data?.map((b) => (
-          <li key={b.id} className="flex items-center justify-between py-1.5">
-            <span>
-              {b.name} <span className="text-xs text-muted-foreground tabular">{b._count.products}</span>
-            </span>
-            <IconButton
-              icon={Trash}
-              variant="ghost-destructive"
-              disabled={b._count.products > 0}
-              label={t('common.delete')}
-              onClick={() => remove.mutate(b.id)}
-            />
-          </li>
+          <NamedRow
+            key={b.id}
+            name={b.name}
+            meta={t('categories.productsCount', { n: b._count.products })}
+            editable
+            busy={rename.isPending}
+            deleteBlocked={b._count.products > 0 ? t('categories.brandInUse') : null}
+            onRename={(name, done) => rename.mutate({ id: b.id, name }, { onSuccess: done })}
+            onDelete={() => remove.mutate(b.id)}
+          />
         ))}
       </ul>
     </SectionCard>
@@ -74,9 +78,13 @@ function BrandsCard() {
 function PriceGroupsCard({ editable }: { editable: boolean }) {
   const { t } = useI18n();
   const groups = usePriceGroups();
-  const add = useApiMutation((name: string) => api('/admin/price-groups', { body: { name } }), {
-    invalidate: [['price-groups']],
+  const invalidate = [['price-groups']];
+  const add = useApiMutation((name: string) => api('/admin/price-groups', { body: { name } }), { invalidate });
+  const rename = useApiMutation((v: { id: string; name: string }) => api(`/admin/price-groups/${v.id}`, { method: 'PATCH', body: { name: v.name } }), {
+    invalidate,
+    success: t('common.saved'),
   });
+  const remove = useApiMutation((id: string) => api(`/admin/price-groups/${id}`, { method: 'DELETE' }), { invalidate, success: t('common.deleted') });
   return (
     <SectionCard title={t('categories.priceGroups')}>
       {editable && (
@@ -84,10 +92,16 @@ function PriceGroupsCard({ editable }: { editable: boolean }) {
       )}
       <ul className="divide-y text-sm">
         {groups.data?.map((g) => (
-          <li key={g.id} className="flex justify-between gap-3 py-1.5">
-            <span>{g.name}</span>
-            <span className="text-xs text-muted-foreground">{t('categories.groupStats', { customers: g._count.customers, prices: g._count.prices })}</span>
-          </li>
+          <NamedRow
+            key={g.id}
+            name={g.name}
+            meta={t('categories.groupStats', { customers: g._count.customers, prices: g._count.prices })}
+            editable={editable}
+            busy={rename.isPending}
+            deleteBlocked={g._count.customers > 0 ? t('categories.groupInUse') : null}
+            onRename={(name, done) => rename.mutate({ id: g.id, name }, { onSuccess: done })}
+            onDelete={() => remove.mutate(g.id)}
+          />
         ))}
       </ul>
       <p className="mt-3 text-xs text-muted-foreground">{t('categories.groupsHint')}</p>

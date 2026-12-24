@@ -10,8 +10,9 @@ import { useI18n } from '@/i18n';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApiMutation } from '@/lib/mutation';
+import { useValidation } from '@/lib/validation';
 import type { OrderDetail } from '@/lib/types';
-import { defaultTerms, requiredPrepayment, TermsForm, termsGrandTotal, termsPayload, type TermsValue } from './TermsForm';
+import { defaultTerms, requiredPrepayment, TermsForm, termsErrors, termsGrandTotal, termsPayload, type TermsValue } from './TermsForm';
 
 type Blocked = { code: 'ADVANCE_NOT_PAID'; required: number; paid: number };
 
@@ -45,7 +46,8 @@ export function TransitionDialog({
   requiresComment: boolean;
   onClose: () => void;
 }) {
-  const { t, money, label } = useI18n();
+  const i18n = useI18n();
+  const { t, money, label } = i18n;
   const { can } = useAuth();
   const [comment, setComment] = useState('');
   const [receiverName, setReceiverName] = useState('');
@@ -99,12 +101,17 @@ export function TransitionDialog({
   };
 
   const needComment = requiresComment || !!blocked;
-  const valid = (!needComment || comment.trim().length >= 3) && (!pickupHandover || receiverName.trim().length >= 2);
+  const v = useValidation({
+    ...(accept ? termsErrors(order, terms, i18n) : {}),
+    receiverName: pickupHandover && receiverName.trim().length < 2 && t('common.errors.minLength', { n: 2 }),
+    comment: needComment && comment.trim().length < 3 && t('common.errors.minLength', { n: 3 }),
+  });
   const busy = mutation.isPending || saveTerms.isPending;
 
   return (
     <FormDialog
       onClose={onClose}
+      onSubmit={() => v.submit(submit)}
       size={accept ? 'lg' : 'md'}
       title={`${order.number}: ${actionLabel}`}
       description={accept ? t('transition.acceptHint') : undefined}
@@ -114,15 +121,15 @@ export function TransitionDialog({
             {t('common.cancel')}
           </Button>
           {offerSave && (
-            <Button loading={saveTerms.isPending} disabled={busy} onClick={() => saveTerms.mutate(undefined)}>
+            <Button loading={saveTerms.isPending} disabled={busy} onClick={() => v.submit(() => saveTerms.mutate(undefined))}>
               {t('order.saveTerms')}
             </Button>
           )}
           <Button
+            type="submit"
             variant={to === 'CANCELLED' ? 'destructive' : offerSave ? 'outline' : 'default'}
             loading={mutation.isPending}
-            disabled={busy || !valid || (!!blocked && !canOverride)}
-            onClick={submit}
+            disabled={busy || (!!blocked && !canOverride)}
           >
             {blocked && canOverride ? t('transition.override') : actionLabel}
           </Button>
@@ -130,12 +137,19 @@ export function TransitionDialog({
       }
     >
       <div className="grid gap-4">
-        {accept && <TermsForm value={terms} onChange={changeTerms} order={order} />}
+        {accept && (
+          <TermsForm
+            value={terms}
+            onChange={changeTerms}
+            order={order}
+            errors={{ advanceAmount: v.error('advanceAmount'), allowedMethods: v.error('allowedMethods'), discountTotal: v.error('discountTotal') }}
+          />
+        )}
 
         {offerSave && !blocked && <Callout tone="info">{t('transition.prepayHint')}</Callout>}
 
         {pickupHandover && (
-          <FormField label={t('transition.receiver')}>
+          <FormField label={t('transition.receiver')} error={v.error('receiverName')} required>
             {(f) => <Input {...f} autoFocus value={receiverName} onChange={(e) => setReceiverName(e.target.value)} placeholder={t('transition.receiverPlaceholder')} />}
           </FormField>
         )}
@@ -148,7 +162,7 @@ export function TransitionDialog({
         )}
 
         {(needComment || !accept) && (
-          <FormField label={needComment ? t('transition.reasonRequired') : t('common.comment')}>
+          <FormField label={needComment ? t('transition.reason') : t('common.comment')} error={v.error('comment')} required={needComment}>
             {(f) => <Textarea {...f} rows={3} value={comment} onChange={(e) => setComment(e.target.value)} />}
           </FormField>
         )}

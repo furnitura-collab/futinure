@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useApiMutation } from '@/lib/mutation';
+import { useValidation } from '@/lib/validation';
 import type { CustomerDetail } from '@/lib/types';
 
 const isMethod = (v: string): v is PaymentMethod => (PAYMENT_METHODS as readonly string[]).includes(v);
@@ -30,9 +31,14 @@ export function RefundDialog({ customer: c, onClose }: { customer: CustomerDetai
     t('refund.done'),
     onClose,
   );
+  const v = useValidation({
+    amount: (amount <= 0 && t('common.errors.positive')) || (amount > owed && t('common.errors.max', { max: money(owed) })),
+    description: description.trim().length < 5 && t('common.errors.minLength', { n: 5 }),
+  });
   return (
     <FormDialog
       onClose={onClose}
+      onSubmit={() => v.submit(() => save.mutate(undefined))}
       title={t('refund.title')}
       description={t('refund.owed', { amount: money(owed) })}
       footer={
@@ -40,7 +46,7 @@ export function RefundDialog({ customer: c, onClose }: { customer: CustomerDetai
           <Button variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={save.isPending} disabled={amount <= 0 || amount > owed || description.trim().length < 5} onClick={() => save.mutate(undefined)}>
+          <Button type="submit" loading={save.isPending}>
             {t('refund.submit')}
           </Button>
         </>
@@ -48,8 +54,10 @@ export function RefundDialog({ customer: c, onClose }: { customer: CustomerDetai
     >
       <div className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('common.amount')}>{(f) => <MoneyInput {...f} value={amount} onChange={setAmount} />}</FormField>
-          <FormField label={t('common.method')}>
+          <FormField label={t('common.amount')} error={v.error('amount')} required>
+            {(f) => <MoneyInput {...f} value={amount} onChange={setAmount} />}
+          </FormField>
+          <FormField label={t('common.method')} required>
             {(f) => (
               <OptionSelect
                 {...f}
@@ -60,7 +68,7 @@ export function RefundDialog({ customer: c, onClose }: { customer: CustomerDetai
             )}
           </FormField>
         </div>
-        <FormField label={t('common.commentRequired')}>
+        <FormField label={t('common.comment')} error={v.error('description')} required>
           {(f) => <Input {...f} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('refund.placeholder')} />}
         </FormField>
       </div>
@@ -79,9 +87,14 @@ export function AdjustDialog({ customer: c, onClose }: { customer: CustomerDetai
     t('adjust.done'),
     onClose,
   );
+  const v = useValidation({
+    amount: amount <= 0 && t('common.errors.positive'),
+    description: description.trim().length < 5 && t('common.errors.minLength', { n: 5 }),
+  });
   return (
     <FormDialog
       onClose={onClose}
+      onSubmit={() => v.submit(() => save.mutate(undefined))}
       title={t('adjust.title')}
       description={t('adjust.hint')}
       footer={
@@ -89,7 +102,7 @@ export function AdjustDialog({ customer: c, onClose }: { customer: CustomerDetai
           <Button variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={save.isPending} disabled={amount <= 0 || description.trim().length < 5} onClick={() => save.mutate(undefined)}>
+          <Button type="submit" loading={save.isPending}>
             {t('adjust.submit')}
           </Button>
         </>
@@ -102,8 +115,10 @@ export function AdjustDialog({ customer: c, onClose }: { customer: CustomerDetai
             <TabsTrigger value="-1">{t('adjust.decrease')}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <FormField label={t('common.amount')}>{(f) => <MoneyInput {...f} value={amount} onChange={setAmount} />}</FormField>
-        <FormField label={t('common.commentRequired')}>{(f) => <Input {...f} value={description} onChange={(e) => setDescription(e.target.value)} />}</FormField>
+        <FormField label={t('common.amount')} error={v.error('amount')} required>
+          {(f) => <MoneyInput {...f} value={amount} onChange={setAmount} />}
+        </FormField>
+        <FormField label={t('common.comment')} error={v.error('description')} required>{(f) => <Input {...f} value={description} onChange={(e) => setDescription(e.target.value)} />}</FormField>
       </div>
     </FormDialog>
   );

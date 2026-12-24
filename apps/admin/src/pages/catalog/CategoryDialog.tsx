@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { flattenCategories, slugify } from '@/lib/catalog';
 import { useApiMutation } from '@/lib/mutation';
+import { useValidation } from '@/lib/validation';
 import type { Category } from '@/lib/types';
 
 export function CategoryDialog({
@@ -43,26 +44,32 @@ export function CategoryDialog({
     },
     { invalidate: [['categories']], success: t('common.saved'), onSuccess: onClose },
   );
+  const v = useValidation({
+    nameUz: !nameUz.trim() && t('common.errors.required'),
+    nameRu: !nameRu.trim() && t('common.errors.required'),
+    slug: !slug && t('common.errors.required'),
+  });
   // O'zini ota sifatida tanlab bo'lmaydi (avlodlarini backend tekshiradi)
   const options = flattenCategories(all).filter((c) => c.id !== category?.id);
 
   return (
     <FormDialog
       onClose={onClose}
+      onSubmit={() => v.submit(() => save.mutate(undefined))}
       title={category ? t('categories.editTitle') : t('categories.newTitle')}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={save.isPending} disabled={!nameUz.trim() || !nameRu.trim() || !slug} onClick={() => save.mutate(undefined)}>
+          <Button type="submit" loading={save.isPending}>
             {t('common.save')}
           </Button>
         </>
       }
     >
       <div className="grid gap-4">
-        <FormField label={t('product.nameUz')}>
+        <FormField label={t('product.nameUz')} error={v.error('nameUz')} required>
           {(f) => (
             <Input
               {...f}
@@ -75,8 +82,8 @@ export function CategoryDialog({
             />
           )}
         </FormField>
-        <FormField label={t('product.nameRu')}>{(f) => <Input {...f} value={nameRu} onChange={(e) => setNameRu(e.target.value)} />}</FormField>
-        <FormField label={t('categories.slug')}>
+        <FormField label={t('product.nameRu')} error={v.error('nameRu')} required>{(f) => <Input {...f} value={nameRu} onChange={(e) => setNameRu(e.target.value)} />}</FormField>
+        <FormField label={t('categories.slug')} hint={t('categories.slugHint')} error={v.error('slug')} required>
           {(f) => (
             <Input
               {...f}

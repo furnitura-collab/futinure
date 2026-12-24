@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useApiMutation } from '@/lib/mutation';
+import { useValidation } from '@/lib/validation';
 import type { Paginated, StockMovement } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -57,11 +58,16 @@ export function StockDialog({
       onSuccess: onClose,
     },
   );
-  const valid = /^\d+([.,]\d{1,3})?$/.test(qty) && (mode === 'IN' ? Number(qty.replace(',', '.')) > 0 : reason.trim().length >= 3);
+  const qtyOk = /^\d+([.,]\d{1,3})?$/.test(qty.trim());
+  const v = useValidation({
+    qty: (!qtyOk && t('stock.qtyFormat')) || (mode === 'IN' && Number(qty.replace(',', '.')) <= 0 && t('common.errors.positive')),
+    reason: mode === 'ADJUST' && reason.trim().length < 3 && t('common.errors.minLength', { n: 3 }),
+  });
 
   return (
     <FormDialog
       onClose={onClose}
+      onSubmit={() => v.submit(() => save.mutate(undefined))}
       title={title}
       description={`${t('stock.current', { qty: variant.stockQty, unit: unitText })}${Number(variant.reservedQty) > 0 ? ` ${t('stock.reservedPart', { qty: variant.reservedQty })}` : ''}`}
       footer={
@@ -69,7 +75,7 @@ export function StockDialog({
           <Button variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate(undefined)}>
+          <Button type="submit" loading={save.isPending}>
             {t('common.save')}
           </Button>
         </>
@@ -82,10 +88,14 @@ export function StockDialog({
             <TabsTrigger value="ADJUST">{t('stock.modeAdjust')}</TabsTrigger>
           </TabsList>
         </Tabs>
-        <FormField label={mode === 'IN' ? t('stock.qtyIn', { unit: unitText }) : t('stock.qtyAdjust', { unit: unitText })}>
+        <FormField
+          label={mode === 'IN' ? t('stock.qtyIn', { unit: unitText }) : t('stock.qtyAdjust', { unit: unitText })}
+          error={v.error('qty')}
+          required
+        >
           {(f) => <Input {...f} autoFocus inputMode="decimal" enterKeyHint="next" value={qty} onChange={(e) => setQty(e.target.value)} />}
         </FormField>
-        <FormField label={mode === 'IN' ? t('stock.reasonIn') : t('stock.reasonAdjust')}>
+        <FormField label={mode === 'IN' ? t('stock.reasonIn') : t('stock.reasonAdjust')} error={v.error('reason')} required={mode === 'ADJUST'}>
           {(f) => <Input {...f} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </FormField>
 

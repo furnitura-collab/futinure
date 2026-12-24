@@ -12,6 +12,7 @@ import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { flattenCategories, useBrands, useCategories } from '@/lib/catalog';
 import { useApiMutation } from '@/lib/mutation';
+import { useValidation } from '@/lib/validation';
 
 interface BulkResult {
   dryRun: boolean;
@@ -33,7 +34,11 @@ export function BulkPriceDialog({ onClose }: { onClose: () => void }) {
   const [result, setResult] = useState<BulkResult | null>(null);
 
   const p = Number(percent.replace(',', '.'));
-  const valid = (categoryId || brandId) && Number.isFinite(p) && p !== 0 && p >= -50 && p <= 200;
+  // Kategoriya yoki brend — kamida bittasi (hamma narxni bir bosishda o'zgartirib yubormaslik uchun)
+  const v = useValidation({
+    categoryId: !categoryId && !brandId && t('bulk.scopeRequired'),
+    percent: !(Number.isFinite(p) && p !== 0 && p >= -50 && p <= 200) && t('bulk.percentRange'),
+  });
 
   const run = useApiMutation(
     (dryRun: boolean) =>
@@ -60,6 +65,7 @@ export function BulkPriceDialog({ onClose }: { onClose: () => void }) {
     <FormDialog
       size="lg"
       onClose={onClose}
+      onSubmit={() => (result ? run.mutate(false) : v.submit(() => run.mutate(true)))}
       title={t('bulk.title')}
       description={t('bulk.hint')}
       footer={
@@ -71,11 +77,11 @@ export function BulkPriceDialog({ onClose }: { onClose: () => void }) {
               {t('common.cancel')}
             </Button>
             {result ? (
-              <Button variant="destructive" loading={run.isPending} onClick={() => run.mutate(false)}>
+              <Button type="submit" variant="destructive" loading={run.isPending}>
                 {t('bulk.apply', { n: result.summary.variantCount })}
               </Button>
             ) : (
-              <Button loading={run.isPending} disabled={!valid} onClick={() => run.mutate(true)}>
+              <Button type="submit" loading={run.isPending}>
                 {t('bulk.preview')}
               </Button>
             )}
@@ -85,7 +91,7 @@ export function BulkPriceDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t('catalog.category')}>
+          <FormField label={t('catalog.category')} hint={t('bulk.scopeHint')} error={v.error('categoryId')}>
             {(f) => (
               <OptionSelect
                 {...f}
@@ -107,7 +113,7 @@ export function BulkPriceDialog({ onClose }: { onClose: () => void }) {
               />
             )}
           </FormField>
-          <FormField label={t('bulk.percent')}>
+          <FormField label={t('bulk.percent')} hint={t('bulk.percentHint')} error={v.error('percent')} required>
             {(f) => <Input {...f} inputMode="decimal" value={percent} onChange={(e) => change(setPercent)(e.target.value)} />}
           </FormField>
           <FormField label={t('bulk.rounding')}>

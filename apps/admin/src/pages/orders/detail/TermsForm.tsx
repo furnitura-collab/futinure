@@ -1,12 +1,12 @@
 import { ORDER_PAYMENT_TERMS, PAYMENT_METHODS, type PaymentMethod, type PaymentTerms } from '@mebel/shared';
 import { ChipGroup } from '@/components/ChipGroup';
-import { FormField } from '@/components/FormField';
+import { FormField, RequiredMark } from '@/components/FormField';
 import { MoneyInput } from '@/components/MoneyInput';
 import { OptionSelect } from '@/components/OptionSelect';
 import { TotalsList } from '@/components/TotalsList';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useI18n } from '@/i18n';
+import { useI18n, type I18n } from '@/i18n';
 import type { OrderDetail } from '@/lib/types';
 
 export interface TermsValue {
@@ -19,6 +19,19 @@ export interface TermsValue {
 }
 
 const isTerms = (v: string): v is PaymentTerms => (ORDER_PAYMENT_TERMS as readonly string[]).includes(v);
+
+export type TermsErrors = Partial<Record<'advanceAmount' | 'allowedMethods' | 'discountTotal', string | false>>;
+
+/** Shartlar tekshiruvi: avans 0 < avans ≤ jami, kamida bitta usul, chegirma jamidan oshmaydi */
+export function termsErrors(order: OrderDetail, v: TermsValue, { t, money }: Pick<I18n, 't' | 'money'>): TermsErrors {
+  const grand = termsGrandTotal(order, v);
+  const advance = v.paymentTerms === 'ADVANCE';
+  return {
+    advanceAmount: advance && ((v.advanceAmount <= 0 && t('common.errors.positive')) || (v.advanceAmount > grand && t('common.errors.max', { max: money(grand) }))),
+    allowedMethods: v.allowedMethods.length === 0 && t('common.errors.required'),
+    discountTotal: grand < 0 && t('terms.discountTooBig'),
+  };
+}
 
 export function defaultTerms(order: OrderDetail): TermsValue {
   const profile = order.customer.customerProfile;
@@ -62,50 +75,64 @@ export function TermsForm({
   value,
   onChange,
   order,
+  errors = {},
 }: {
   value: TermsValue;
   onChange: (v: TermsValue) => void;
   order: OrderDetail;
+  errors?: Record<string, string | null>;
 }) {
   const { t, money, label } = useI18n();
   const set = <K extends keyof TermsValue>(k: K, v: TermsValue[K]) => onChange({ ...value, [k]: v });
   const itemsTotal = activeItemsTotal(order);
   const grand = termsGrandTotal(order, value);
+  const pickup = order.deliveryType === 'PICKUP';
+  // Eski (nasiya davridagi) buyurtma sharti ro'yxatda yo'q bo'lsa ham ko'rinsin — bo'sh tanlov chiqmasin
+  const termOptions = (ORDER_PAYMENT_TERMS as readonly PaymentTerms[]).includes(value.paymentTerms)
+    ? ORDER_PAYMENT_TERMS
+    : [value.paymentTerms, ...ORDER_PAYMENT_TERMS];
 
   return (
     <div className="grid gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('terms.paymentTerms')}>
+        <FormField label={t('terms.paymentTerms')} required>
           {(f) => (
             <OptionSelect
               {...f}
               value={value.paymentTerms}
               onValueChange={(v) => isTerms(v) && set('paymentTerms', v)}
-              options={ORDER_PAYMENT_TERMS.map((pt) => ({ value: pt, label: label('paymentTerms', pt) }))}
+              options={termOptions.map((pt) => ({ value: pt, label: label('paymentTerms', pt) }))}
             />
           )}
         </FormField>
         {value.paymentTerms === 'ADVANCE' && (
-          <FormField label={t('terms.advanceAmount')}>
+          <FormField label={t('terms.advanceAmount')} error={errors.advanceAmount} required>
             {(f) => <MoneyInput {...f} value={value.advanceAmount} onChange={(v) => set('advanceAmount', v)} />}
           </FormField>
         )}
       </div>
 
       <div className="grid gap-1.5">
-        <Label>{t('terms.methods')}</Label>
+        <Label className="gap-0.5">
+          {t('terms.methods')}
+          <RequiredMark title={t('common.required')} />
+        </Label>
         <ChipGroup
           label={t('terms.methods')}
           value={value.allowedMethods}
           onChange={(v) => set('allowedMethods', v)}
           options={PAYMENT_METHODS.map((m) => ({ value: m, label: label('paymentMethod', m) }))}
         />
+        {errors.allowedMethods && <p className="text-xs text-destructive">{errors.allowedMethods}</p>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <FormField label={t('terms.deliveryFee')}>{(f) => <MoneyInput {...f} value={value.deliveryFee} onChange={(v) => set('deliveryFee', v)} />}</FormField>
-        <FormField label={t('terms.discount')}>{(f) => <MoneyInput {...f} value={value.discountTotal} onChange={(v) => set('discountTotal', v)} />}</FormField>
-        <FormField label={order.deliveryType === 'PICKUP' ? t('terms.readyDate') : t('terms.deliveryDate')}>
+        {/* Olib ketishda yetkazish narxi yo'q */}
+        {!pickup && (
+          <FormField label={t('terms.deliveryFee')}>{(f) => <MoneyInput {...f} value={value.deliveryFee} onChange={(v) => set('deliveryFee', v)} />}</FormField>
+        )}
+        <FormField label={t('terms.discount')} error={errors.discountTotal}>{(f) => <MoneyInput {...f} value={value.discountTotal} onChange={(v) => set('discountTotal', v)} />}</FormField>
+        <FormField label={pickup ? t('terms.readyDate') : t('terms.deliveryDate')}>
           {(f) => <Input {...f} type="date" min={order.today} value={value.deliveryDate} onChange={(e) => set('deliveryDate', e.target.value)} />}
         </FormField>
       </div>
@@ -115,7 +142,7 @@ export function TermsForm({
         rows={[
           { label: t('order.itemsTotal'), value: money(itemsTotal) },
           order.servicesTotal > 0 && { label: t('order.services'), value: money(order.servicesTotal) },
-          { label: t('order.delivery'), value: money(value.deliveryFee) },
+          !pickup && { label: t('order.delivery'), value: money(value.deliveryFee) },
           value.discountTotal > 0 && { label: t('order.discount'), value: `−${money(value.discountTotal)}` },
           { label: t('order.grandTotal'), value: money(grand), strong: true, className: grand < 0 ? 'text-destructive' : undefined },
         ]}

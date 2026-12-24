@@ -3,7 +3,7 @@
 from typing import Annotated, Any
 
 from fastapi import Depends
-from pydantic import BeforeValidator
+from pydantic import BeforeValidator, model_validator
 from sqlalchemy import delete, func, select, update
 
 from app.auth.deps import AuthUser, require_roles
@@ -66,8 +66,16 @@ Lng = znumber(55, 74)
 class AddressInput(Schema):
     label: trimmed(0, 60) | None = None  # type: ignore[valid-type]
     address_text: trimmed(5, 500)  # type: ignore[valid-type]
-    lat: Lat  # type: ignore[valid-type]
-    lng: Lng  # type: ignore[valid-type]
+    # Joylashuv berilmasa — ikkalasi ham bo'sh (bittasi bo'lsa ikkinchisi ham kerak)
+    lat: Lat | None = None  # type: ignore[valid-type]
+    lng: Lng | None = None  # type: ignore[valid-type]
+
+    @model_validator(mode="after")
+    def _both_or_none(self) -> AddressInput:
+        if (self.lat is None) != (self.lng is None):
+            raise custom_error("lat va lng birga beriladi")
+        return self
+
     floor: Floor | None = None  # type: ignore[valid-type]
     needs_loaders: ZBool = False
     comment: trimmed(0, 500) | None = None  # type: ignore[valid-type]
@@ -76,8 +84,8 @@ class AddressInput(Schema):
 class AddressUpdate(Schema):
     label: trimmed(0, 60) | None = None  # type: ignore[valid-type]
     address_text: trimmed(5, 500) = None  # type: ignore[valid-type]
-    lat: Lat = None  # type: ignore[valid-type]
-    lng: Lng = None  # type: ignore[valid-type]
+    lat: Lat | None = None  # type: ignore[valid-type]
+    lng: Lng | None = None  # type: ignore[valid-type]
     floor: Floor | None = None  # type: ignore[valid-type]
     needs_loaders: ZBool = False
     comment: trimmed(0, 500) | None = None  # type: ignore[valid-type]
