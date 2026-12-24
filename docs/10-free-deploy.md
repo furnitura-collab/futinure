@@ -58,11 +58,16 @@ ko'rinishidagi URL — bu `REDIS_URL`.
 ## 5. Uxlab qolmasligi uchun
 Render bepul server 15 daqiqa so'rov kelmasa to'xtaydi — fon vazifalari (qarz eslatmasi,
 Telegram xabarlari) ham to'xtaydi, birinchi kirish ~1 daqiqa kutadi.
-cron-job.org → bepul ro'yxatdan o'ting → **Create cronjob**: URL `https://mebel-order.onrender.com/api/v1/health`,
-har **10 daqiqada**.
+Ikki qatlam, sozlash shart emas:
+1. **O'zini ping qilish** — server har 10 daqiqada o'z public manziliga (`RENDER_EXTERNAL_URL`, Render o'zi beradi)
+   `/api/v1/health` so'raydi (`app/modules/health/keepalive.py`). `KEEPALIVE_INTERVAL_S=0` — o'chiradi.
+2. **Zaxira** — GitHub Actions `keepalive` (`.github/workflows/keepalive.yml`), har 10 daqiqada; server baribir
+   uxlab qolsa uyg'otadi. Repo 60 kun commit'siz qolsa GitHub cron'ni o'chiradi — Actions → keepalive → Enable.
 
-Supabase bepul loyiha 1 hafta faolsiz bo'lsa to'xtaydi — API fon vazifalari bazaga doim murojaat qilgani uchun
-server uyg'oq tursa bunday bo'lmaydi.
+Ixtiyoriy uchinchi qatlam: cron-job.org → **Create cronjob**: shu URL, har 10 daqiqada.
+
+`/health` bazaga va Redis'ga ham tegadi — Supabase (1 hafta faolsizlikda pauza) va Upstash ham faol qoladi.
+Render bepul soatlari: oyiga 750 soat (bitta servis 24/7 ≈ 744) — shu akkauntda boshqa bepul servis bo'lmasin.
 
 ## 6. APK — Telegram orqali tarqatish
 API manzili `apps/mobile/eas.json` da (`preview` profili, `EXPO_PUBLIC_API_URL`). Render nomi boshqa bo'lsa — o'zgartiring.

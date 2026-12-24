@@ -19,6 +19,7 @@ from typing import Any
 import socketio
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -85,6 +86,8 @@ def create_app() -> FastAPI:
     _catalog_files(app)
     if env.WEB_DIR:
         _serve_web(app, env.WEB_DIR)
+    # Eng tashqi qatlam: JSON va JS/CSS siqiladi (katalog, admin bundle 3–5 marta kichrayadi). 6 — CPU/hajm muvozanati
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
     return app
 
 
@@ -105,6 +108,8 @@ def _catalog_files(app: FastAPI) -> None:
 
 # API'ning o'z yo'llari — SPA fallback ularni yutib yubormasligi kerak
 _RESERVED = re.compile(r"^/(api|socket\.io|uploads)(/|$)")
+# Nomida hash bor fayllar (Vite: admin assets/*-<hash>.js, Expo: _expo/static/...) o'zgarmaydi — 1 yil keshlanadi
+_IMMUTABLE = "public, max-age=31536000, immutable"
 
 
 def _serve_web(app: FastAPI, web_dir: str) -> None:
@@ -132,7 +137,8 @@ def _serve_web(app: FastAPI, web_dir: str) -> None:
         rel = path[len("/admin") :].lstrip("/") if is_admin else path.lstrip("/")
         # Expo shrift yo'llarida "/.pnpm/" bor — nuqtali papkalar ham beriladi
         if rel and (f := _file(root, rel)):
-            return FileResponse(f, headers={"Cache-Control": "public, max-age=3600"})
+            hashed = rel.startswith("assets/") if is_admin else rel.startswith("_expo/static/")
+            return FileResponse(f, headers={"Cache-Control": _IMMUTABLE if hashed else "public, max-age=3600"})
         if "text/html" not in request.headers.get("accept", "") and "*/*" not in request.headers.get("accept", ""):
             return await call_next(request)
         return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})

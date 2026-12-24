@@ -1,0 +1,23 @@
+# Zaxira keep-alive: asosiysi — server o'zini o'zi ping qiladi (apps/api-py/app/modules/health/keepalive.py).
+# Bu cron server baribir uxlab qolsa (qayta ishga tushish, xato) uni uyg'otadi. Repo public — Actions daqiqalari bepul.
+# GitHub cron aniq emas (5–15 daqiqa kechikishi mumkin) va repo 60 kun faolsiz qolsa o'chadi — Actions'da qayta yoqiladi.
+name: keepalive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: /health
+        run: |
+          curl -fsS -m 120 --retry 3 --retry-delay 20 --retry-all-errors \
+            -A mebel-keepalive https://mebel-order.onrender.com/api/v1/health

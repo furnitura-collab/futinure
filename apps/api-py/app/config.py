@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     DEMO_MODE: bool = False
     # Build qilingan web fayllar (admin/ va app/). Berilsa API ularni o'zi beradi
     WEB_DIR: str | None = None
+    # Keep-alive (app/modules/health/keepalive.py): bo'sh bo'lsa RENDER_EXTERNAL_URL; 0 — o'chiq. Render 15 daqiqada uxlaydi
+    KEEPALIVE_URL: str | None = None
+    KEEPALIVE_INTERVAL_S: int = 600
 
     @field_validator(
         "ESKIZ_EMAIL",
@@ -51,6 +54,7 @@ class Settings(BaseSettings):
         "TELEGRAM_BOT_TOKEN",
         "TELEGRAM_CHAT_ID",
         "WEB_DIR",
+        "KEEPALIVE_URL",
         mode="before",
     )
     @classmethod
