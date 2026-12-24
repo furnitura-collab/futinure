@@ -82,7 +82,7 @@ export const profile: Pick<Dict, keyof typeof uzPart> = {
   noDebt: 'Nothing owed',
   paymentsHistory: 'Payment history',
   historyTitle: 'Activity',
-  entryDebit: 'Order — added to balance',
+  entryDebit: 'Order amount',
   entryCredit: 'Payment received',
   entryAdjustment: 'Adjustment',
   entryRefund: 'Refund',

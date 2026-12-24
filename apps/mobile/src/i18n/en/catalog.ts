@@ -27,7 +27,6 @@ export const catalog: Pick<Dict, keyof typeof uzPart> = {
   delivery: 'Delivery',
   pickup: 'Pickup',
   addAddress: 'Add address',
-  dateFormat: 'Format: YYYY-MM-DD',
   comment: 'Comment',
   placeOrder: 'Place order',
   orderPlaced: 'Order placed',

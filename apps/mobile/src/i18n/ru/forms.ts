@@ -1,0 +1,26 @@
+import type { forms as uz } from '../uz/forms';
+
+export const forms: Record<keyof typeof uz, string> = {
+  errRequired: 'Заполните поле',
+  errMinChars: 'Минимум {n} символов',
+  errInn: 'ИНН — 9 цифр',
+  errChooseReason: 'Выберите причину',
+  errAmountRequired: 'Введите сумму',
+  errAmountTooMuch: 'Больше суммы к оплате: {amount}',
+  errReceipt: 'Прикрепите чек',
+  requiredMark: 'обязательно',
+  confirm: 'Подтвердить',
+  dialogCancel: 'Отмена',
+  deleteAddressTitle: 'Удалить адрес?',
+  logoutConfirm: 'Выйти из аккаунта?',
+  drvFailSubmit: 'Отправить причину',
+  drvFailConfirm: 'Отметить, что доставить не удалось?',
+  drvFailConfirmText: 'Причина: {reason}. Товар вернётся на склад.',
+  drvCashMismatchTitle: 'Сумма отличается',
+  drvCashMismatchText: 'Нужно получить: {expected}. Введено: {cash}. Подтверждаете эту сумму?',
+  qtyField: 'Количество, {unit}',
+  inCartQty: 'В корзине: {qty}',
+  removedFromCart: 'Удалено: {name}',
+  undo: 'Вернуть',
+  orderCancelled: 'Заказ отменён',
+};

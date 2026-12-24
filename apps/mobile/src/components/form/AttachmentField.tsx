@@ -12,17 +12,20 @@ interface AttachmentFieldProps {
   onChange: (f: Picked | null) => void;
   allowPdf?: boolean;
   quality?: number;
+  required?: boolean;
+  /** Yuborishga urinilgandan keyingi xato (masalan, chek biriktirilmagan) */
+  error?: string | null;
 }
 
 /** Chek / topshirish surati: kamera (telefonda), galereya, ixtiyoriy PDF va oldindan ko'rish */
-export function AttachmentField({ label, value, onChange, allowPdf, quality }: AttachmentFieldProps) {
+export function AttachmentField({ label, value, onChange, allowPdf, quality, required, error }: AttachmentFieldProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const set = (f: Picked | null) => f && onChange(f);
 
   return (
     <View style={{ gap: space(2) }}>
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel required={required}>{label}</FieldLabel>
       {value ? (
         <View style={{ borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
           {value.mimeType.startsWith('image/') ? (
@@ -46,6 +49,7 @@ export function AttachmentField({ label, value, onChange, allowPdf, quality }: A
           {allowPdf && <Button title={t('pickPdf')} variant="outline" size="md" onPress={() => void pickPdf().then(set)} />}
         </Row>
       )}
+      {error && !value ? <Text v="caption" tone="destructive">{error}</Text> : null}
     </View>
   );
 }

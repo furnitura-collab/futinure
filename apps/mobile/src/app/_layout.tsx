@@ -6,7 +6,7 @@ import { ActivityIndicator, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useNavChrome } from '@/components/nav/useNavChrome';
-import { Background, ICON_FONTS, Text, ToastProvider } from '@/components/ui';
+import { Background, ConfirmProvider, ICON_FONTS, Text, ToastProvider } from '@/components/ui';
 import { WebShell } from '@/components/web/WebShell';
 import { I18nProvider, useI18n } from '@/i18n';
 import { ApiError } from '@/lib/api';
@@ -33,11 +33,13 @@ export default function RootLayout() {
           <QueryClientProvider client={queryClient}>
             <I18nProvider>
               <ToastProvider>
-                <AuthProvider>
-                  <RealtimeProvider>
-                    <Navigator />
-                  </RealtimeProvider>
-                </AuthProvider>
+                <ConfirmProvider>
+                  <AuthProvider>
+                    <RealtimeProvider>
+                      <Navigator />
+                    </RealtimeProvider>
+                  </AuthProvider>
+                </ConfirmProvider>
               </ToastProvider>
             </I18nProvider>
           </QueryClientProvider>

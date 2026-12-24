@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, TextInput, View } from 'react-native';
 import { MessageBubble } from '@/components/order/MessageBubble';
-import { EmptyState, IconButton, Screen, SkeletonList } from '@/components/ui';
+import { EmptyState, ErrorState, IconButton, Screen, SkeletonList } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { api, fileToForm } from '@/lib/api';
 import { useSite } from '@/lib/layout';
@@ -112,7 +112,15 @@ export default function Chat() {
           }}
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
           ListHeaderComponent={insets.header}
-          ListEmptyComponent={q.isPending ? <SkeletonList count={3} lines={1} /> : <EmptyState icon="chats-circle" title={t('chat')} hint={t('noMessages')} />}
+          ListEmptyComponent={
+            q.isPending ? (
+              <SkeletonList count={3} lines={1} />
+            ) : q.error ? (
+              <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+            ) : (
+              <EmptyState icon="chats-circle" title={t('chat')} hint={t('noMessages')} />
+            )
+          }
           renderItem={({ item }) => <MessageBubble m={item} />}
         />
       )}

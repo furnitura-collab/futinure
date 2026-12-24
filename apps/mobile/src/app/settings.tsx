@@ -7,7 +7,7 @@ export default function Settings() {
   const { t } = useI18n();
   return (
     <Screen width="form" title={t('settings')}>
-      <SettingsSections />
+      <SettingsSections appearance />
     </Screen>
   );
 }

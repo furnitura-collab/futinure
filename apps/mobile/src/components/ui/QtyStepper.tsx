@@ -34,11 +34,11 @@ export function QtyStepper({ value, onChange, onCommit, step, min, unit }: QtySt
       <TextInput
         value={value}
         onChangeText={(t) => onChange(clean(t))}
-        onEndEditing={() => onCommit?.(value)}
+        // Faqat onBlur: native'da onEndEditing ham shu payt chaqiriladi — ikkalasi ikki marta PUT yuborardi
         onBlur={() => onCommit?.(value)}
         keyboardType="decimal-pad"
         selectTextOnFocus
-        accessibilityLabel={unit}
+        accessibilityLabel={t('qtyField', { unit })}
         style={s.input}
       />
       <Text v="small" muted style={s.unit}>{unit}</Text>

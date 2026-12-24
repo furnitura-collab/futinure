@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { formatPhone } from '@mebel/shared';
 import { BalanceCard } from '@/components/profile/BalanceCard';
 import { SettingsSections } from '@/components/settings/SettingsSections';
-import { Appear, Avatar, Button, Card, CountBadge, ListGroup, ListItem, Screen, Skeleton, Text } from '@/components/ui';
+import { Appear, Avatar, Button, Card, CountBadge, ErrorState, ListGroup, ListItem, Screen, Skeleton, Text } from '@/components/ui';
 import { TwoColumn } from '@/components/web/TwoColumn';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
@@ -43,6 +43,10 @@ export default function Profile() {
         <BalanceCard b={b}>
           {b.balance - b.pendingPayments > 0 && <Button title={t('payDebt')} size="md" onPress={() => router.push('/pay')} />}
         </BalanceCard>
+      ) : balance.error ? (
+        <Card>
+          <ErrorState error={balance.error} onRetry={() => void balance.refetch()} />
+        </Card>
       ) : (
         <Skeleton height={120} radius={radius.lg} />
       )}
@@ -63,7 +67,7 @@ export default function Profile() {
   );
 
   return (
-    <Screen width="form" title={t('tabProfile')}>
+    <Screen width="form" title={t('tabProfile')} refreshing={balance.isRefetching} onRefresh={() => void balance.refetch()}>
       {site ? (
         // Saytda: chapda hisob va balans, o'ngda — sozlamalar guruhlari
         <TwoColumn sticky={false} aside={[links, settings]}>

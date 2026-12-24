@@ -58,7 +58,9 @@ interface ScreenProps {
   onEndReached?: () => void;
 }
 
-const nearEnd = ({ layoutMeasurement: l, contentOffset: o, contentSize: c }: NativeScrollEvent) => l.height + o.y >= c.height - l.height / 2;
+const KAV_BEHAVIOR = Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined;
+
+const nearEnd =({ layoutMeasurement: l, contentOffset: o, contentSize: c }: NativeScrollEvent) => l.height + o.y >= c.height - l.height / 2;
 
 /**
  * Har ekranning asosi: tekis fon, shaffof sarlavha va tab bar ostidan to'g'ri bo'shliq,
@@ -120,7 +122,11 @@ function PhoneScreen({ children, scroll = true, width = 'page', footer, refreshi
   return (
     <View style={{ flex: 1 }}>
       <Background />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Android (SDK 58, edge-to-edge): oyna klaviaturada kichraymaydi (adjustResize ishlamaydi) — 'height'
+          konteynerni klaviatura balandligiga qisqartiradi: ScrollView ham, absolute footer (bottom: tabBar) ham
+          klaviatura ustiga chiqadi. 'padding' emas — absolute bola padding'ni hisobga olishiga tayanmaymiz.
+          iOS — avvalgidek 'padding'; webda klaviatura sahifani o'zi suradi — undefined. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KAV_BEHAVIOR}>
         {body}
         {footer ? (
           <GlassView

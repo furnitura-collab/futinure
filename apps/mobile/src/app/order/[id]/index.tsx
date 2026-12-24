@@ -26,9 +26,16 @@ export default function Order() {
   const q = useQuery({ queryKey: ['order', id], queryFn: () => api<OrderDetail>(`/orders/${id}`) });
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
+  const [tried, setTried] = useState(false);
+  const reasonError = tried && reason.trim().length < 3 ? t('errMinChars', { n: 3 }) : null;
+  const submitCancel = () => {
+    setTried(true);
+    if (reason.trim().length >= 3) cancel.mutate(undefined);
+  };
 
   const cancel = useApiMutation(() => api(`/orders/${id}/cancel`, { body: { reason: reason.trim() } }), {
     invalidate: [['order', id], ['orders']],
+    success: t('orderCancelled'),
     onSuccess: () => setCancelling(false),
   });
   const reorder = useApiMutation(() => api(`/cart/reorder/${id}`, { method: 'POST' }), {
@@ -81,15 +88,23 @@ export default function Order() {
 
       {cancelling ? (
         <Card style={{ gap: space(3) }}>
-          <Input label={t('cancelReason')} value={reason} onChangeText={setReason} autoFocus />
+          <Input
+            label={t('cancelReason')}
+            value={reason}
+            onChangeText={setReason}
+            autoFocus
+            required
+            error={reasonError}
+            returnKeyType="send"
+            onSubmitEditing={submitCancel}
+          />
           <Row>
             <Button title={t('back')} variant="outline" onPress={() => setCancelling(false)} style={{ flex: 1 }} />
             <Button
               title={t('cancelOrder')}
               variant="destructive"
-              disabled={reason.trim().length < 3}
               loading={cancel.isPending}
-              onPress={() => cancel.mutate(undefined)}
+              onPress={submitCancel}
               style={{ flex: 1 }}
             />
           </Row>

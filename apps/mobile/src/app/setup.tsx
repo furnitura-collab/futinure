@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { CustomerType } from '@mebel/shared';
 import { FieldLabel } from '@/components/form/FieldLabel';
@@ -36,7 +36,15 @@ export default function Setup() {
       }),
     { onSuccess: () => void qc.invalidateQueries({ queryKey: ['me'] }) },
   );
+  const [tried, setTried] = useState(false);
+  const innRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const nameError = tried && fullName.trim().length < 2 ? t('errMinChars', { n: 2 }) : null;
+  const innError = tried && type === 'COMPANY' && inn !== '' && inn.length !== 9 ? t('errInn') : null;
   const valid = fullName.trim().length >= 2 && (type !== 'COMPANY' || inn === '' || inn.length === 9);
+  const submit = () => {
+    setTried(true);
+    if (valid) save.mutate(undefined);
+  };
 
   const content = (
     <>
@@ -46,18 +54,44 @@ export default function Setup() {
       </Animated.View>
       <Animated.View entering={FadeInDown.duration(250).delay(80)}>
         <Card style={{ gap: space(4), padding: space(5) }}>
-          <Input label={t('fullName')} value={fullName} onChangeText={setFullName} autoFocus autoComplete="name" />
+          <Input
+            label={t('fullName')}
+            value={fullName}
+            onChangeText={setFullName}
+            autoFocus
+            autoComplete="name"
+            required
+            error={nameError}
+            returnKeyType="done"
+            onSubmitEditing={submit}
+          />
           <View style={{ gap: space(2) }}>
             <FieldLabel>{t('customerType')}</FieldLabel>
             <Segmented value={type} onChange={setType} options={TYPES.map((c) => ({ value: c, label: customerType(c) }))} />
           </View>
           {type === 'COMPANY' && (
             <Animated.View entering={FadeInDown.duration(200)} style={{ gap: space(4) }}>
-              <Input label={t('companyName')} value={companyName} onChangeText={setCompanyName} />
-              <Input label={t('inn')} value={inn} onChangeText={(v) => setInn(v.replace(/\D/g, '').slice(0, 9))} keyboardType="number-pad" />
+              <Input
+                label={t('companyName')}
+                value={companyName}
+                onChangeText={setCompanyName}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => innRef.current?.focus()}
+              />
+              <Input
+                ref={innRef}
+                label={t('inn')}
+                value={inn}
+                onChangeText={(v) => setInn(v.replace(/\D/g, '').slice(0, 9))}
+                keyboardType="number-pad"
+                error={innError}
+                returnKeyType="done"
+                onSubmitEditing={submit}
+              />
             </Animated.View>
           )}
-          <Button title={t('continue')} onPress={() => save.mutate(undefined)} loading={save.isPending} disabled={!valid} />
+          <Button title={t('continue')} onPress={submit} loading={save.isPending} />
         </Card>
       </Animated.View>
     </>

@@ -24,10 +24,12 @@ export interface InputProps extends TextInputProps {
   password?: boolean;
   /** 40px — sarlavha kabi zich joylarda yonidagi tugmalar bilan bir balandlikda */
   compact?: boolean;
+  /** Majburiy maydon: yorliq yonida qizil "*" */
+  required?: boolean;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
-export function Input({ label, error, hint, icon, prefix, right, password, compact, style, multiline, onFocus, onBlur, ref, ...rest }: InputProps) {
+export function Input({ label, error, hint, icon, prefix, right, password, compact, required, style, multiline, onFocus, onBlur, ref, ...rest }: InputProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
   const s = useStyles();
@@ -37,7 +39,12 @@ export function Input({ label, error, hint, icon, prefix, right, password, compa
 
   return (
     <View style={s.root}>
-      {label ? <Text v="small" bold>{label}</Text> : null}
+      {label ? (
+        <Text v="small" bold>
+          {label}
+          {required ? <Text v="small" bold tone="destructive">{' *'}</Text> : null}
+        </Text>
+      ) : null}
       <View style={[s.field, compact && s.fieldCompact, multiline && s.multiline, { borderColor }, focused && { boxShadow: `0 0 0 3px ${error ? colors.destructiveSoft : colors.ring}` }]}>
         {icon ? <Icon name={icon} size={18} muted /> : null}
         {prefix ? <Text style={s.prefix}>{prefix}</Text> : null}

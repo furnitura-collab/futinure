@@ -32,7 +32,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback<Show>((msg, kind = 'info', action) => {
     clearTimeout(timer.current);
-    setToast({ id: Date.now(), msg, kind, action });
+    // Ketma-ket bir xil turdagi xabar (masalan, "+" ni tez bosish) — yangisi chiqmaydi, matni joyida yangilanadi
+    setToast((cur) => ({ id: cur && cur.kind === kind && cur.action?.label === action?.label ? cur.id : Date.now(), msg, kind, action }));
     // Tugmali xabarni bosishga ulgurish kerak
     timer.current = setTimeout(() => setToast(null), action ? 5000 : 3200);
   }, []);

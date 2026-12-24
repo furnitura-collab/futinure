@@ -4,6 +4,7 @@ export { Background } from './Background';
 export { Badge } from './Badge';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Card } from './Card';
+export { ConfirmProvider, useConfirm, type ConfirmOptions } from './Confirm';
 export { Chip } from './Chip';
 export { CountBadge } from './CountBadge';
 export { Divider } from './Divider';

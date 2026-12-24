@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { formatUzPhoneInput, normalizeUzPhone, PASSWORD_MIN } from '@mebel/shared';
 import { LanguageMenu } from '@/components/LanguageMenu';
@@ -19,15 +19,20 @@ export default function Login() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const normalized = normalizeUzPhone(phone);
-  const ready = !!normalized && password.length >= PASSWORD_MIN;
+  // Xatolar faqat "Kirish" bosilgandan keyin — tugma o'chirilmaydi, aks holda foydalanuvchi sababini ko'rmaydi
+  const phoneError = tried && !normalized ? t('invalidPhone') : null;
+  const passwordError = tried && password.length < PASSWORD_MIN ? t('passwordTooShort', { n: PASSWORD_MIN }) : null;
 
   const submit = async () => {
-    if (!normalized) return setError(t('invalidPhone'));
-    if (!ready) return;
-    setBusy(true);
+    setTried(true);
     setError(null);
+    if (!normalized) return;
+    if (password.length < PASSWORD_MIN) return passwordRef.current?.focus();
+    setBusy(true);
     try {
       const res = await api<Tokens & { me: Me }>('/auth/login', { body: { phone: normalized, password, app: 'customer' } });
       await login(res);
@@ -52,10 +57,16 @@ export default function Login() {
         autoComplete="tel-national"
         textContentType="telephoneNumber"
         autoFocus
-        onSubmitEditing={() => void submit()}
+        required
+        error={phoneError}
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordRef.current?.focus()}
       />
       <Input
+        ref={passwordRef}
         label={t('password')}
+        required
         value={password}
         onChangeText={setPassword}
         password
@@ -63,10 +74,11 @@ export default function Login() {
         hint={t('passwordFieldHint', { n: PASSWORD_MIN })}
         textContentType="password"
         autoCapitalize="none"
-        error={error}
+        error={passwordError ?? error}
+        returnKeyType="go"
         onSubmitEditing={() => void submit()}
       />
-      <Button title={t('login')} onPress={() => void submit()} loading={busy} disabled={!ready} />
+      <Button title={t('login')} onPress={() => void submit()} loading={busy} />
     </Card>
   );
   const language = (

@@ -1,0 +1,26 @@
+import type { forms as uz } from '../uz/forms';
+
+export const forms: Record<keyof typeof uz, string> = {
+  errRequired: 'Required',
+  errMinChars: 'At least {n} characters',
+  errInn: 'TIN — 9 digits',
+  errChooseReason: 'Choose a reason',
+  errAmountRequired: 'Enter the amount',
+  errAmountTooMuch: 'More than the amount due: {amount}',
+  errReceipt: 'Attach the receipt',
+  requiredMark: 'required',
+  confirm: 'Confirm',
+  dialogCancel: 'Cancel',
+  deleteAddressTitle: 'Delete this address?',
+  logoutConfirm: 'Log out of your account?',
+  drvFailSubmit: 'Send reason',
+  drvFailConfirm: 'Mark as not delivered?',
+  drvFailConfirmText: 'Reason: {reason}. The goods go back to the warehouse.',
+  drvCashMismatchTitle: 'Amount differs',
+  drvCashMismatchText: 'To collect: {expected}. Entered: {cash}. Confirm this amount?',
+  qtyField: 'Quantity, {unit}',
+  inCartQty: 'In cart: {qty}',
+  removedFromCart: 'Removed: {name}',
+  undo: 'Undo',
+  orderCancelled: 'Order cancelled',
+};

@@ -22,7 +22,6 @@ export interface Me {
     companyName: string | null;
     inn: string | null;
     allowedPaymentMethods: PaymentMethod[];
-    balanceCached: number;
     priceGroup: { id: string; name: string } | null;
   } | null;
 }

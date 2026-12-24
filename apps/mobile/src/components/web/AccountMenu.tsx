@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { formatPhone } from '@mebel/shared';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
-import { Avatar, Icon, PopoverPanel, PressableScale, Text, Tooltip, usePopover } from '@/components/ui';
+import { Avatar, PopoverPanel, PressableScale, Text, Tooltip, useConfirm, usePopover } from '@/components/ui';
 import { useI18n, type I18nKey } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { radius, space, useTheme } from '@/theme';
@@ -20,6 +20,7 @@ export function AccountMenu() {
   const { colors } = useTheme();
   const { me, logout } = useAuth();
   const menu = usePopover();
+  const confirm = useConfirm();
   const [hover, setHover] = useState(false);
   const go = (href: Href) => {
     menu.close();
@@ -38,10 +39,9 @@ export function AccountMenu() {
           accessibilityState={{ expanded: menu.expanded }}
           scale={0.97}
           hoverStyle={{ backgroundColor: colors.muted }}
-          style={{ height: 40, flexDirection: 'row', alignItems: 'center', gap: space(1), paddingLeft: 4, paddingRight: space(2), borderRadius: radius.full }}
+          style={{ height: 40, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, borderRadius: radius.full }}
         >
           <Avatar name={me?.fullName} size={32} />
-          <Icon name="caret-down" size={16} muted />
           <Tooltip label={t('accountMenu')} visible={hover && !menu.expanded} />
         </PressableScale>
       </View>
@@ -66,7 +66,9 @@ export function AccountMenu() {
           destructive
           onPress={() => {
             menu.close();
-            void logout();
+            void confirm({ title: t('logoutConfirm'), confirmLabel: t('logout'), destructive: true }).then((ok) => {
+              if (ok) void logout();
+            });
           }}
         />
       </PopoverPanel>

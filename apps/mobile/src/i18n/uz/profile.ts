@@ -7,7 +7,7 @@ export const profile = {
   noDebt: "Qarzingiz yo'q",
   paymentsHistory: "To'lovlar tarixi",
   historyTitle: 'Harakatlar',
-  entryDebit: 'Buyurtma — qarzga yozildi',
+  entryDebit: 'Buyurtma summasi',
   entryCredit: "To'lov qabul qilindi",
   entryAdjustment: 'Tuzatish',
   entryRefund: 'Qaytarildi',

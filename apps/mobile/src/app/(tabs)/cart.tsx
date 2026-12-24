@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { FlatList } from 'react-native';
+import { useState } from 'react';
+import { FlatList, RefreshControl } from 'react-native';
 import { CartRow } from '@/components/cart/CartRow';
 import { CartSummary } from '@/components/cart/CartSummary';
 import { TotalRow } from '@/components/cart/TotalRow';
@@ -7,17 +8,24 @@ import { Appear, Button, EmptyState, ErrorState, Screen, SkeletonList, Text } fr
 import { useI18n } from '@/i18n';
 import { useCart } from '@/lib/cart';
 import { useSite } from '@/lib/layout';
-import { space } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 export default function CartScreen() {
   const { t } = useI18n();
   const cart = useCart();
   const { site } = useSite();
+  const { colors } = useTheme();
   const c = cart.data;
+  // Faqat qo'lda tortilganda aylanadi (savat mutatsiyalardan keyin ham fonda yangilanadi)
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = () => {
+    setRefreshing(true);
+    void cart.refetch().finally(() => setRefreshing(false));
+  };
 
   if (!c || c.count === 0) {
     return (
-      <Screen title={t('tabCart')}>
+      <Screen title={t('tabCart')} refreshing={refreshing} onRefresh={refresh}>
         {cart.isPending ? (
           <SkeletonList count={3} />
         ) : cart.error ? (
@@ -46,7 +54,13 @@ export default function CartScreen() {
   // Saytda: chapda qatorlar, o'ngda yopishgan xulosa — "Rasmiylashtirish" shu kartaning ichida
   if (site) {
     return (
-      <Screen title={t('tabCart')} aside={<CartSummary c={c} withTotal action={footer} />} contentStyle={{ gap: space(3) }}>
+      <Screen
+        title={t('tabCart')}
+        aside={<CartSummary c={c} withTotal action={footer} />}
+        contentStyle={{ gap: space(3) }}
+        refreshing={refreshing}
+        onRefresh={refresh}
+      >
         {c.lines.map((l, index) => (
           <Appear key={l.variantId} index={index}>
             <CartRow line={l} />
@@ -62,6 +76,9 @@ export default function CartScreen() {
         <FlatList
           data={c.lines}
           keyExtractor={(l) => l.variantId}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} progressViewOffset={insets.top} />
+          }
           contentContainerStyle={{ ...insets.container, paddingTop: insets.top + space(4), paddingBottom: insets.bottom + space(4), gap: space(3) }}
           renderItem={({ item, index }) => (
             <Appear index={index}>

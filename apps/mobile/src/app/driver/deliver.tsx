@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
+import { TextInput } from 'react-native';
 import { AttachmentField } from '@/components/form/AttachmentField';
-import { Button, Card, Input, Screen, Text } from '@/components/ui';
+import { Button, Card, Input, Screen, Text, useConfirm } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { api, fileToForm } from '@/lib/api';
 import { useDriverDelivery } from '@/lib/driver';
@@ -15,13 +16,18 @@ export default function DriverDeliver() {
   const { t, money } = useI18n();
   const q = useDriverDelivery(id);
   const [receiver, setReceiver] = useState('');
-  const [cash, setCash] = useState<string | null>(null);
+  // Naqd pul oldindan to'ldirilmaydi — haydovchi olganini o'zi yozadi
+  const [cash, setCash] = useState('');
   const [photo, setPhoto] = useState<Picked | null>(null);
   const [comment, setComment] = useState('');
 
   const toCollect = q.data?.order.toCollect ?? 0;
-  const cashValue = cash ?? (toCollect ? String(toCollect) : '');
-  const cashNum = Number(cashValue.replace(/\D/g, '')) || 0;
+  const cashNum = Number(cash) || 0;
+  const confirm = useConfirm();
+  const cashRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [tried, setTried] = useState(false);
+  const receiverError = tried && receiver.trim().length < 2 ? t('errMinChars', { n: 2 }) : null;
+  const cashError = cashNum > toCollect ? t('drvCashTooMuch') : null;
 
   const send = useApiMutation(
     async () => {
@@ -39,6 +45,20 @@ export default function DriverDeliver() {
     { invalidate: [['driver']], success: t('drvDelivered'), onSuccess: () => router.dismissTo('/driver') },
   );
 
+  const submit = async () => {
+    setTried(true);
+    if (!q.data || receiver.trim().length < 2 || cashError) return;
+    // Olingan pul olinishi kerak bo'lgandan farq qilsa — ataylab tasdiqlatamiz
+    if (toCollect > 0 && cashNum !== toCollect) {
+      const ok = await confirm({
+        title: t('drvCashMismatchTitle'),
+        message: t('drvCashMismatchText', { expected: money(toCollect), cash: money(cashNum) }),
+      });
+      if (!ok) return cashRef.current?.focus();
+    }
+    send.mutate(undefined);
+  };
+
   return (
     <Screen
       width="form"
@@ -47,9 +67,9 @@ export default function DriverDeliver() {
         <Button
           title={t('drvDeliver')}
           block
-          disabled={!q.data || receiver.trim().length < 2 || cashNum > toCollect}
+          disabled={!q.data}
           loading={send.isPending}
-          onPress={() => send.mutate(undefined)}
+          onPress={() => void submit()}
         />
       }
     >
@@ -60,14 +80,31 @@ export default function DriverDeliver() {
         </Card>
       )}
       <Card style={{ gap: space(4) }}>
-        <Input label={t('drvReceiver')} value={receiver} onChangeText={setReceiver} autoCapitalize="words" autoComplete="name" autoFocus />
+        <Input
+          label={t('drvReceiver')}
+          value={receiver}
+          onChangeText={setReceiver}
+          autoCapitalize="words"
+          autoComplete="name"
+          autoFocus
+          required
+          error={receiverError}
+          returnKeyType={toCollect > 0 ? 'next' : 'done'}
+          submitBehavior={toCollect > 0 ? 'submit' : undefined}
+          onSubmitEditing={() => (toCollect > 0 ? cashRef.current?.focus() : void submit())}
+        />
         {toCollect > 0 && (
           <Input
+            ref={cashRef}
             label={t('drvCash')}
-            value={cashValue}
+            value={cash}
             onChangeText={(v) => setCash(v.replace(/\D/g, ''))}
             keyboardType="number-pad"
-            error={cashNum > toCollect ? t('drvCashTooMuch') : null}
+            placeholder="0"
+            hint={t('drvCashHint')}
+            error={cashError}
+            returnKeyType="done"
+            onSubmitEditing={() => void submit()}
             style={{ fontSize: font.xl, fontWeight: '600' }}
           />
         )}

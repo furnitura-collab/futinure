@@ -88,7 +88,6 @@ export const catalog = {
   delivery: 'Yetkazib berish',
   pickup: 'Olib ketish',
   addAddress: "Manzil qo'shish",
-  dateFormat: 'Format: YYYY-MM-DD',
   comment: 'Izoh',
   placeOrder: 'Buyurtmani yuborish',
   orderPlaced: 'Buyurtma yuborildi',

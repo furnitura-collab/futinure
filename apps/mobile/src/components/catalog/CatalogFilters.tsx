@@ -49,8 +49,8 @@ export function CatalogFilters({ value, onChange, inputRef }: { value: Filters; 
       </View>
       {/* Aylanadigan chiplar o'rniga: ikki tanlov (pastdan ro'yxat) va bitta almashtirgich — bir qatorga sig'adi */}
       <View style={{ flexDirection: 'row', gap: space(2) }}>
-        <Chip grow label={category ? name(category) : t('category')} active={!!category} caret onPress={() => setPicker('category')} />
-        <Chip grow label={sortLabel} caret onPress={() => setPicker('sort')} />
+        <Chip grow label={category ? name(category) : t('category')} active={!!category} onPress={() => setPicker('category')} />
+        <Chip grow label={sortLabel} onPress={() => setPicker('sort')} />
         <Chip grow label={t('inStockOnly')} active={value.inStock} onPress={() => onChange({ inStock: !value.inStock })} />
       </View>
       <Sheet open={picker === 'category'} onClose={() => setPicker(null)} title={t('categories')}>

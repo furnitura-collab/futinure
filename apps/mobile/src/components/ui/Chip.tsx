@@ -1,10 +1,9 @@
 import { radius, space, useTheme } from '@/theme';
-import { Icon } from './Icon';
 import { PressableScale } from './Pressable';
 import { Text } from './Text';
 
-/** Filtr tugmasi (matn). caret — tanlash oynasini ochadi (select kabi); grow — qatordagi joyni bo'lishadi, sig'masa matn qisqartiriladi */
-export function Chip({ label, active, caret, grow, onPress }: { label: string; active?: boolean; caret?: boolean; grow?: boolean; onPress: () => void }) {
+/** Filtr tugmasi (faqat matn — ikonka qo'shilmaydi); grow — qatordagi joyni bo'lishadi, sig'masa matn qisqartiriladi */
+export function Chip({ label, active, grow, onPress }: { label: string; active?: boolean; grow?: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   const fg = active ? colors.primaryForeground : colors.foreground;
   return (
@@ -17,7 +16,6 @@ export function Chip({ label, active, caret, grow, onPress }: { label: string; a
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: grow ? 4 : 6,
         height: 36,
         paddingHorizontal: grow ? 10 : space(4),
         // Matn o'lchamidan boshlanadi, bo'sh joyni bo'lishadi; sig'masa — qisqaradi
@@ -31,7 +29,6 @@ export function Chip({ label, active, caret, grow, onPress }: { label: string; a
       <Text v="small" bold color={fg} numberOfLines={1} style={grow ? { flexShrink: 1 } : undefined}>
         {label}
       </Text>
-      {caret && <Icon name="caret-down" size={14} color={fg} />}
     </PressableScale>
   );
 }

@@ -13,8 +13,8 @@ export interface Address {
   id: string;
   label: string | null;
   addressText: string;
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
   floor: number | null;
   needsLoaders: boolean;
   comment: string | null;

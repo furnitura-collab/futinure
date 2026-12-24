@@ -1,54 +1,59 @@
 import { View } from 'react-native';
 import { IconButton, Text } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { addQty, useSetCartItem } from '@/lib/cart';
-import type { CartLine } from '@/lib/types';
 import { radius, space, useTheme } from '@/theme';
 
 const SIZE = 40;
 
 /**
  * Kartadagi miqdor: savatda bo'lmasa — faqat "+", bo'lsa — [− son +].
- * "−" savatdagi qatorning o'z qadami bilan kamaytiradi; minimaldan pastga tushsa — savatdan olinadi.
+ * Hisob-kitob (qaysi qator, qadam, olib tashlash) — chaqiruvchida; bu yerda faqat ko'rinish.
  */
 export function CardQtyControl({
-  line,
+  qty,
+  unit: u,
+  removes,
   addLabel,
   disabled,
   onAdd,
+  onDecrease,
 }: {
-  line?: CartLine;
+  /** Savatdagi miqdor (bir nechta variant bo'lsa — yig'indisi); yo'q bo'lsa — faqat "+" */
+  qty?: string;
+  unit?: string | null;
+  /** "−" qatorni savatdan olib tashlaydi (minimaldan pastga tushadi) */
+  removes?: boolean;
   addLabel: string;
   disabled?: boolean;
   onAdd: () => void;
+  onDecrease: () => void;
 }) {
   const { t, unit } = useI18n();
   const { colors, shadow } = useTheme();
-  const set = useSetCartItem();
 
-  const plus = <IconButton icon="plus" variant="primary" size={SIZE} label={addLabel} disabled={disabled || set.isPending} onPress={onAdd} />;
-  if (!line) return <View style={{ borderRadius: radius.full, ...shadow }}>{plus}</View>;
+  const plus = <IconButton icon="plus" variant="primary" size={SIZE} label={addLabel} disabled={disabled} onPress={onAdd} />;
+  if (!qty) return <View style={{ borderRadius: radius.full, ...shadow }}>{plus}</View>;
 
-  const step = line.qtyStep ?? '1';
-  const next = addQty(line.qty, `-${step}`);
-  const remove = Number(next) < Number(line.minQty ?? step);
-  const decrease = () => set.mutate({ variantId: line.variantId, qty: remove ? '0' : next });
-
+  const amount = `${qty} ${u ? unit(u) : ''}`.trim();
   return (
-    <View
-      style={{ flexDirection: 'row', alignItems: 'center', borderRadius: radius.full, backgroundColor: colors.primary, ...shadow }}
-      accessibilityLabel={`${line.qty} ${line.unit ? unit(line.unit) : ''}`.trim()}
-    >
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: radius.full, backgroundColor: colors.primary, ...shadow }}>
       <IconButton
-        icon={remove ? 'trash' : 'minus'}
+        icon={removes ? 'trash' : 'minus'}
         variant="primary"
         size={SIZE}
-        label={remove ? t('removeFromCart') : t('qtyDecrease')}
-        disabled={set.isPending}
-        onPress={decrease}
+        label={removes ? t('removeFromCart') : t('qtyDecrease')}
+        onPress={onDecrease}
       />
-      <Text bold color={colors.primaryForeground} style={{ minWidth: space(5), textAlign: 'center' }} numberOfLines={1}>
-        {line.qty}
+      {/* O'qish uchun yorliq sonning o'zida: o'rovchiga `accessible` qo'yilsa, ichidagi tugmalar ekran o'quvchidan yashirinardi */}
+      <Text
+        bold
+        color={colors.primaryForeground}
+        style={{ minWidth: space(5), textAlign: 'center' }}
+        numberOfLines={1}
+        accessible
+        accessibilityLabel={t('inCartQty', { qty: amount })}
+      >
+        {qty}
       </Text>
       {plus}
     </View>

@@ -10,7 +10,7 @@ export const HEADER_BUTTON = 32;
 /**
  * Ilova sarlavhasidagi til va mavzu tugmalari (faqat ikonka).
  * Til — joriy bayroq → ostida select kabi bayroqlar ro'yxati; mavzu — bir bosishda yorug' ↔ qorong'i
- * (ikonka qaysi mavzuga o'tishini ko'rsatadi). "Tizim bo'yicha" — profil sozlamalarida.
+ * (ikonka qaysi mavzuga o'tishini ko'rsatadi). Mijoz profilida til/mavzu takrorlanmaydi (qoida — sarlavhada).
  */
 export function HeaderControls() {
   return (

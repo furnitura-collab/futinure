@@ -7,13 +7,16 @@ import { space } from '@/theme';
 
 const NEXT: I18nKey[] = ['whatNext1', 'whatNext2', 'whatNext3'];
 
-/** Buyurtma tarkibi: tovarlar summasi, yetkazish narxi va savatga qaytish */
-export function OrderReview({ count, total, pickup }: { count: number; total: number; pickup: boolean }) {
+/**
+ * Buyurtma tarkibi: tovarlar summasi, yetkazish narxi va savatga qaytish.
+ * withItems=false — tovarlar soni va jami boshqa joyda (telefonda pastdagi yuborish panelida) ko'rinib turibdi.
+ */
+export function OrderReview({ count, total, pickup, withItems = true }: { count: number; total: number; pickup: boolean; withItems?: boolean }) {
   const { t, money } = useI18n();
   return (
     <Card style={{ gap: space(2) }}>
       <Text v="h2">{t('reviewTitle')}</Text>
-      <SumRow label={t('itemsCount', { n: count })} value={money(total)} />
+      {withItems && <SumRow label={t('itemsCount', { n: count })} value={money(total)} />}
       <SumRow label={t('deliveryFee')} value={pickup ? t('free') : t('byManager')} />
       <Button title={t('editCart')} variant="ghost" size="sm" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} onPress={() => router.back()} />
     </Card>

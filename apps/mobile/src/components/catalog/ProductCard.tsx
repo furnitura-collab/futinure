@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Badge, Text } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { addQty, useAddToCart, useCart } from '@/lib/cart';
+import { addQty, cardDraft, useAddToCart, useCart, useSetCartItem } from '@/lib/cart';
 import { LEVEL_TONE } from '@/lib/catalog';
 import type { ProductCard as Product } from '@/lib/types';
 import { makeStyles, space } from '@/theme';
@@ -18,14 +18,28 @@ export function ProductCard({ p, width, onQuickAdd }: { p: Product; width: numbe
   const s = useStyles();
   const cart = useCart();
   const add = useAddToCart();
+  const set = useSetCartItem();
   const price = money(p.priceFrom);
-  const inCart = cart.data?.lines.find((l) => l.productId === p.id);
   const out = p.stockLevel === 'OUT_OF_STOCK';
+  const quick = canQuickAdd(p);
+  // Yagona variant — aynan shu qator; bir nechta variant — mahsulotning barcha qatorlari (yig'indi)
+  const lines = cart.data?.lines.filter((l) => (quick ? l.variantId === p.variantId : l.productId === p.id)) ?? [];
+  const line = quick ? lines[0] : undefined;
+  const qty = lines.length ? lines.reduce((sum, l) => addQty(sum, l.qty), '0') : undefined;
+  const step = line?.qtyStep ?? '1';
+  const next = line ? addQty(line.qty, `-${step}`) : '0';
+  const removes = !!line && Number(next) < Number(line.minQty ?? step);
 
+  // Miqdor optimistik yangilangan qatordan olinadi — tez ketma-ket bosishlar yo'qolmaydi
   const onAdd = () => {
-    if (!canQuickAdd(p)) return onQuickAdd(p);
-    const qty = addQty(inCart?.qty, '1');
-    add.mutate({ variantId: p.variantId!, qty, label: `${name(p)} — ${qty} ${unit(p.unit)}` });
+    if (!quick) return onQuickAdd(p);
+    const q = addQty(line?.qty, '1');
+    add.mutate({ variantId: p.variantId!, qty: q, label: `${name(p)} — ${q} ${unit(p.unit)}`, draft: cardDraft(p, p.priceFrom) });
+  };
+  // Bir nechta variant: qaysi birini kamaytirish noaniq — tanlash oynasi ochiladi
+  const onDecrease = () => {
+    if (!line) return onQuickAdd(p);
+    set.mutate({ variantId: line.variantId, qty: removes ? '0' : next });
   };
 
   return (
@@ -40,7 +54,15 @@ export function ProductCard({ p, width, onQuickAdd }: { p: Product; width: numbe
         )}
         {/* Miqdor rasm burchagida — narx uchun to'liq kenglik qoladi; savatda bo'lsa [− son +] */}
         <View style={s.actions}>
-          <CardQtyControl line={inCart} addLabel={t('addToCartOf', { name: name(p) })} disabled={out || add.isPending} onAdd={onAdd} />
+          <CardQtyControl
+            qty={qty}
+            unit={p.unit}
+            removes={removes}
+            addLabel={t('addToCartOf', { name: name(p) })}
+            disabled={out}
+            onAdd={onAdd}
+            onDecrease={onDecrease}
+          />
         </View>
       </View>
       <View style={s.body}>

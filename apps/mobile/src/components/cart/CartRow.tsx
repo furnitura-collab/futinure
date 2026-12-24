@@ -5,7 +5,7 @@ import { isBlockingIssue } from '@mebel/shared';
 import { ProductThumb } from '@/components/catalog/ProductThumb';
 import { Card, IconButton, PressableScale, QtyStepper, Row, Text } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useSetCartItem } from '@/lib/cart';
+import { useRemoveCartLine, useSetCartItem } from '@/lib/cart';
 import { attrsLabeled } from '@/lib/catalog';
 import type { CartLine } from '@/lib/types';
 import { radius, space, useTheme } from '@/theme';
@@ -16,6 +16,7 @@ export function CartRow({ line: l }: { line: CartLine }) {
   const { t, money, unit, name, locale } = useI18n();
   const { colors } = useTheme();
   const setItem = useSetCartItem();
+  const removeLine = useRemoveCartLine();
   const step = Number(l.qtyStep ?? 1);
   const min = Number(l.minQty ?? step);
   const u = l.unit ? unit(l.unit) : '';
@@ -45,7 +46,7 @@ export function CartRow({ line: l }: { line: CartLine }) {
             <Text v="caption">{u ? `${money(l.unitPrice)} / ${u}` : money(l.unitPrice)}</Text>
           </View>
         </PressableScale>
-        <IconButton icon="trash" label={t('removeItem', { name: name(l) })} tone="destructive" size={40} onPress={() => set('0')} />
+        <IconButton icon="trash" label={t('removeItem', { name: name(l) })} tone="destructive" size={40} onPress={() => removeLine(l)} />
       </Row>
       <Row between style={{ flexWrap: 'wrap', rowGap: space(2) }}>
         {l.unit ? (

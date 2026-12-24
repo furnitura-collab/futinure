@@ -1,15 +1,13 @@
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
-import { Button, Card, Input, Row, Screen, Text, Toggle, useToast } from '@/components/ui';
+import { useRef, useState, type ComponentRef } from 'react';
+import { TextInput, View } from 'react-native';
+import { Button, Card, Input, Row, Screen, Toggle, useToast } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useApiMutation } from '@/lib/mutation';
 import { space } from '@/theme';
 
-/** Toshkent markazi — joylashuv aniqlanmasa (menejer manzil matnidan aniqlaydi) */
-const TASHKENT = { lat: 41.311, lng: 69.279 };
 
 export default function AddressNew() {
   const { t } = useI18n();
@@ -20,6 +18,9 @@ export default function AddressNew() {
   const [needsLoaders, setNeedsLoaders] = useState(false);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
+  const [tried, setTried] = useState(false);
+  const floorRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const addressError = tried && addressText.trim().length < 5 ? t('errMinChars', { n: 5 }) : null;
 
   const locate = async () => {
     setLocating(true);
@@ -47,7 +48,9 @@ export default function AddressNew() {
         body: {
           label: label.trim() || null,
           addressText: addressText.trim(),
-          ...(coords ?? TASHKENT),
+          // Joylashuv berilmasa — bo'sh: haydovchi manzil matni bo'yicha topadi (shahar markaziga emas)
+          lat: coords?.lat ?? null,
+          lng: coords?.lng ?? null,
           floor: floor ? Number(floor) : null,
           needsLoaders,
         },
@@ -55,12 +58,17 @@ export default function AddressNew() {
     { invalidate: [['addresses']], onSuccess: () => router.back() },
   );
 
+  const submit = () => {
+    setTried(true);
+    if (addressText.trim().length >= 5) save.mutate(undefined);
+  };
+
   return (
     <Screen
       width="form"
       modal
       title={t('addAddress')}
-      footer={<Button title={t('save')} block disabled={addressText.trim().length < 5} loading={save.isPending} onPress={() => save.mutate(undefined)} />}
+      footer={<Button title={t('save')} block loading={save.isPending} onPress={submit} />}
     >
       <View style={{ gap: space(2) }}>
         <Button
@@ -70,20 +78,23 @@ export default function AddressNew() {
           loading={locating}
           onPress={() => void locate()}
         />
-        {coords && (
-          <Text v="caption" tone="success" center>
-            {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
-          </Text>
-        )}
       </View>
       <Card style={{ gap: space(4) }}>
-        <Input label={t('addressText')} value={addressText} onChangeText={setAddressText} multiline />
+        <Input label={t('addressText')} value={addressText} onChangeText={setAddressText} multiline required error={addressError} />
         <Row style={{ alignItems: 'flex-start' }} gap={space(3)}>
           <View style={{ flex: 1 }}>
-            <Input label={t('label')} value={label} onChangeText={setLabel} />
+            <Input label={t('label')} value={label} onChangeText={setLabel} returnKeyType="next" onSubmitEditing={() => floorRef.current?.focus()} submitBehavior="submit" />
           </View>
           <View style={{ width: 96 }}>
-            <Input label={t('floor')} value={floor} onChangeText={(v) => setFloor(v.replace(/\D/g, ''))} keyboardType="number-pad" />
+            <Input
+              ref={floorRef}
+              label={t('floor')}
+              value={floor}
+              onChangeText={(v) => setFloor(v.replace(/\D/g, ''))}
+              keyboardType="number-pad"
+              returnKeyType="done"
+              onSubmitEditing={submit}
+            />
           </View>
         </Row>
         <Toggle value={needsLoaders} onChange={setNeedsLoaders} label={t('needsLoaders')} />

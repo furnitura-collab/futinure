@@ -7,7 +7,7 @@ import { IconButton, SectionHeader, Text } from '@/components/ui';
 import { Grid } from '@/components/web/Grid';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
-import { addQty, useAddToCart, useCart } from '@/lib/cart';
+import { addQty, cardDraft, useAddToCart, useCart } from '@/lib/cart';
 import { attrsText } from '@/lib/catalog';
 import { useLayout, useSite } from '@/lib/layout';
 import type { BuyAgainItem } from '@/lib/types';
@@ -68,10 +68,10 @@ function BuyAgainCard({ item: i, width }: { item: BuyAgainItem; width?: number }
             icon="plus"
             variant="primary"
             label={t('addLastQty', { qty: last })}
-            disabled={i.stockLevel === 'OUT_OF_STOCK' || add.isPending}
+            disabled={i.stockLevel === 'OUT_OF_STOCK'}
             onPress={() => {
               const qty = addQty(inCart?.qty, i.lastQty);
-              add.mutate({ variantId: i.variantId, qty, label: `${name(p)} — ${qty} ${u}` });
+              add.mutate({ variantId: i.variantId, qty, label: `${name(p)} — ${qty} ${u}`, draft: cardDraft(p, i.unitPrice, i.attributes) });
             }}
           />
         </View>

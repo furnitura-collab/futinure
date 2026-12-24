@@ -42,6 +42,9 @@ export default function Pay() {
   const [file, setFile] = useState<Picked | null>(null);
   const value = amount ?? (suggested ? String(suggested) : '');
   const amountNum = Number(value.replace(/\D/g, ''));
+  const [tried, setTried] = useState(false);
+  const amountError = amountNum > due ? t('errAmountTooMuch', { amount: money(due) }) : tried && amountNum <= 0 ? t('errAmountRequired') : null;
+  const fileError = tried && !file ? t('errReceipt') : null;
 
   const send = useApiMutation(
     async () => {
@@ -57,6 +60,11 @@ export default function Pay() {
     },
   );
 
+  const submit = () => {
+    setTried(true);
+    if (file && amountNum > 0 && amountNum <= due) send.mutate(undefined);
+  };
+
   const loading = info.isPending || (orderId ? order.isPending : balance.isPending);
   const card = info.data?.card;
   const bank = info.data?.bank;
@@ -70,9 +78,9 @@ export default function Pay() {
           <Button
             title={t('send')}
             block
-            disabled={loading || !file || amountNum <= 0 || amountNum > due}
+            disabled={loading}
             loading={send.isPending}
-            onPress={() => send.mutate(undefined)}
+            onPress={submit}
           />
         )
       }
@@ -115,8 +123,17 @@ export default function Pay() {
 
           {payMethod && (
             <>
-              <Input label={t('amount')} value={value} onChangeText={setAmount} keyboardType="number-pad" />
-              <AttachmentField label={t('receipt')} value={file} onChange={setFile} allowPdf />
+              <Input
+                label={t('amount')}
+                value={value}
+                onChangeText={(v) => setAmount(v.replace(/\D/g, ''))}
+                keyboardType="number-pad"
+                required
+                error={amountError}
+                returnKeyType="done"
+                onSubmitEditing={submit}
+              />
+              <AttachmentField label={t('receipt')} value={file} onChange={setFile} allowPdf required error={fileError} />
             </>
           )}
         </>

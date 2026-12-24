@@ -73,7 +73,8 @@ export default function Checkout() {
       />
     </>
   );
-  const review = <OrderReview count={count} total={total} pickup={pickup} />;
+  // Telefonda soni va jami pastdagi panelda doim ko'rinadi — xulosa kartasida takrorlanmaydi
+  const review = <OrderReview count={count} total={total} pickup={pickup} withItems={site} />;
 
   return (
     <Screen

@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { formatDateTime } from '@mebel/shared';
-import { EmptyState, GroupedRow, IconButton, Row, Screen, SkeletonList, Text } from '@/components/ui';
+import { EmptyState, ErrorState, GroupedRow, IconButton, Row, Screen, SkeletonList, Text } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useApiMutation } from '@/lib/mutation';
@@ -36,7 +36,13 @@ export default function Notifications() {
             ListHeaderComponent={insets.header}
             ListFooterComponent={insets.footer}
             ListEmptyComponent={
-              q.isPending ? <SkeletonList count={4} /> : <EmptyState icon="bell-slash" title={t('noNotifications')} hint={t('noNotificationsHint')} />
+              q.isPending ? (
+                <SkeletonList count={4} />
+              ) : q.error ? (
+                <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+              ) : (
+                <EmptyState icon="bell-slash" title={t('noNotifications')} hint={t('noNotificationsHint')} />
+              )
             }
             renderItem={({ item: n, index }) => {
               const fresh = !n.readAt;
@@ -44,7 +50,7 @@ export default function Notifications() {
                 <GroupedRow
                   index={index}
                   count={count}
-                  accessibilityLabel={n.title}
+                  accessibilityLabel={`${n.title}. ${n.body}`}
                   onPress={() => {
                     if (fresh) readOne.mutate(n.id);
                     if (n.payload.orderId) router.push({ pathname: '/order/[id]', params: { id: n.payload.orderId } });

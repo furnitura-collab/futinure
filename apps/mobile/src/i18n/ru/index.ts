@@ -3,5 +3,6 @@ import { common } from './common';
 import { catalog } from './catalog';
 import { orders } from './orders';
 import { profile } from './profile';
+import { forms } from './forms';
 
-export const ru: Dict = { ...common, ...catalog, ...orders, ...profile };
+export const ru: Dict = { ...common, ...catalog, ...orders, ...profile, ...forms };

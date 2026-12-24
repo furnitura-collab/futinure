@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { addDays, businessDate, formatDate, isValidIsoDate, MAX_DELIVERY_DAYS_AHEAD } from '@mebel/shared';
-import { Chip, Input } from '@/components/ui';
+import { addDays, formatDate, isValidIsoDate, MAX_DELIVERY_DAYS_AHEAD } from '@mebel/shared';
+import { Chip, Text } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { space } from '@/theme';
+import { tashkentToday } from './dayNames';
+import { DayPicker } from './DayPicker';
 
-/** Server qoidasi bilan bir xil: bugundan 60 kungacha; bo'sh — ixtiyoriy */
+/** Server qoidasi bilan bir xil: bugundan MAX_DELIVERY_DAYS_AHEAD kungacha (Toshkent sanasi); bo'sh — ixtiyoriy */
 export const isValidChoice = (d: string) => {
-  const today = businessDate();
+  const today = tashkentToday();
   return !d || (isValidIsoDate(d) && d >= today && d <= addDays(today, MAX_DELIVERY_DAYS_AHEAD));
 };
 
-/** Sana: tez tanlov (ertaga, indinga, 3 kundan keyin) yoki qo'lda; bo'sh — "menejer bilan kelishamiz" */
+/** Sana: tez tanlov (ertaga, indinga, 3 kundan keyin) yoki kunlar qatoridan; bo'sh — "menejer bilan kelishamiz" */
 export function DateChoice({ value, onChange }: { value: string; onChange: (d: string) => void }) {
   const { t } = useI18n();
-  const today = businessDate();
+  const today = tashkentToday();
   const quick = [
     { label: t('dateAny'), value: '' },
     { label: t('dateTomorrow'), value: addDays(today, 1) },
@@ -23,6 +25,7 @@ export function DateChoice({ value, onChange }: { value: string; onChange: (d: s
   ];
   const [custom, setCustom] = useState(false);
   const isQuick = quick.some((q) => q.value === value);
+  const showPicker = custom || !isQuick;
 
   return (
     <View style={{ gap: space(3) }}>
@@ -32,25 +35,25 @@ export function DateChoice({ value, onChange }: { value: string; onChange: (d: s
           <Chip
             key={q.label}
             label={q.label}
-            active={!custom && q.value === value}
+            active={!showPicker && q.value === value}
             onPress={() => {
               setCustom(false);
               onChange(q.value);
             }}
           />
         ))}
-        <Chip label={t('dateOther')} active={custom || !isQuick} onPress={() => setCustom(true)} />
+        <Chip label={t('dateOther')} active={showPicker} onPress={() => setCustom(true)} />
       </View>
-      {(custom || !isQuick) && (
-        <Input
-          icon="calendar-blank"
-          value={value}
-          onChangeText={onChange}
-          placeholder={addDays(today, 5)}
-          error={isValidChoice(value) ? null : t('dateInvalid', { days: MAX_DELIVERY_DAYS_AHEAD })}
-          hint={t('dateFormat')}
-          keyboardType="numbers-and-punctuation"
-        />
+      {showPicker && (
+        <>
+          <DayPicker from={today} days={MAX_DELIVERY_DAYS_AHEAD} value={value} onChange={onChange} />
+          {/* Eski (masalan, tun yarmidan o'tib qolgan) qiymat — server baribir rad etadi */}
+          {isValidChoice(value) ? null : (
+            <Text v="caption" tone="destructive">
+              {t('dateInvalid', { days: MAX_DELIVERY_DAYS_AHEAD })}
+            </Text>
+          )}
+        </>
       )}
     </View>
   );

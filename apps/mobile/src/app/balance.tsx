@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { FlatList, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 import { formatDateTime } from '@mebel/shared';
 import { BalanceCard } from '@/components/profile/BalanceCard';
-import { Button, EmptyState, GroupedRow, Screen, Skeleton, SkeletonList, Text } from '@/components/ui';
+import { Button, EmptyState, ErrorState, GroupedRow, Screen, Skeleton, SkeletonList, Text } from '@/components/ui';
 import { useI18n, type I18nKey } from '@/i18n';
 import { api } from '@/lib/api';
 import { usePaginated } from '@/lib/query';
 import type { Balance, LedgerEntry } from '@/lib/types';
-import { radius, space } from '@/theme';
+import { radius, space, useTheme } from '@/theme';
 
 /** Yozuv turi mijoz tilida: qarzga yozildi / to'lov qabul qilindi / tuzatish / qaytarildi */
 const ENTRY: Record<LedgerEntry['type'], I18nKey> = {
@@ -21,10 +21,16 @@ const ENTRY: Record<LedgerEntry['type'], I18nKey> = {
 /** To'lovlar tarixi: holat kartasi va ixcham yozuvlar ro'yxati; qarz bo'lsa — to'lash */
 export default function BalanceScreen() {
   const { t, money } = useI18n();
+  const { colors } = useTheme();
   const balance = useQuery({ queryKey: ['balance'], queryFn: () => api<Balance>('/me/balance') });
   const ledger = usePaginated<LedgerEntry>(['ledger'], '/me/ledger', { limit: 30 });
   const b = balance.data;
   const count = ledger.items.length;
+  const refreshing = balance.isRefetching || (ledger.isRefetching && !ledger.isFetchingNextPage);
+  const refresh = () => {
+    void balance.refetch();
+    void ledger.refetch();
+  };
 
   return (
     <Screen scroll={false} siteWidth="page" title={t('paymentsHistory')} crumbs={[{ label: t('tabProfile'), href: '/profile' }]}>
@@ -34,6 +40,9 @@ export default function BalanceScreen() {
           keyExtractor={(e) => e.id}
           contentContainerStyle={{ ...insets.container, paddingTop: insets.top + space(4), paddingBottom: insets.bottom + space(6) }}
           onEndReached={ledger.loadMore}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} progressViewOffset={insets.top} />
+          }
           ListHeaderComponent={
             <View style={{ marginBottom: space(3), gap: space(4) }}>
               {insets.header}
@@ -41,6 +50,8 @@ export default function BalanceScreen() {
                 <BalanceCard b={b} history={false}>
                   {b.balance - b.pendingPayments > 0 && <Button title={t('payDebt')} block onPress={() => router.push('/pay')} />}
                 </BalanceCard>
+              ) : balance.error ? (
+                <ErrorState error={balance.error} onRetry={() => void balance.refetch()} />
               ) : (
                 <Skeleton height={120} radius={radius.lg} />
               )}
@@ -48,7 +59,15 @@ export default function BalanceScreen() {
             </View>
           }
           ListFooterComponent={insets.footer}
-          ListEmptyComponent={ledger.isPending ? <SkeletonList count={4} lines={1} /> : <EmptyState icon="file-text" title={t('ledgerEmpty')} />}
+          ListEmptyComponent={
+            ledger.isPending ? (
+              <SkeletonList count={4} lines={1} />
+            ) : ledger.error ? (
+              <ErrorState error={ledger.error} onRetry={() => void ledger.refetch()} />
+            ) : (
+              <EmptyState icon="file-text" title={t('ledgerEmpty')} />
+            )
+          }
           renderItem={({ item: e, index }) => {
             const debit = e.amount > 0;
             return (

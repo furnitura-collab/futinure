@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { Badge, Icon, Text } from '@/components/ui';
+import { Icon, Text } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import type { OrderListItem } from '@/lib/types';
 
@@ -16,9 +16,12 @@ export function OrderSignals({ o }: { o: OrderListItem }) {
   if (o.amountDue <= 0 && !o.unreadMessages) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-      {/* Summa faqat jamidan farq qilsa (avans, qoldiq) — aks holda qatordagi jami summani takrorlardi */}
+      {/* Summa faqat jamidan farq qilsa (avans, qoldiq) — aks holda qatordagi jami summani takrorlardi.
+          Oddiy matn: badge faqat son uchun (UI qoidasi) */}
       {o.amountDue > 0 && (
-        <Badge tone="warning" label={o.amountDue === o.grandTotal ? t('pillPayFull') : t('pillPay', { amount: money(o.amountDue) })} />
+        <Text v="small" bold tone="warning">
+          {o.amountDue === o.grandTotal ? t('pillPayFull') : t('pillPay', { amount: money(o.amountDue) })}
+        </Text>
       )}
       {o.unreadMessages > 0 && (
         <View accessibilityLabel={t('actMessageTitle', { n: o.unreadMessages })} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

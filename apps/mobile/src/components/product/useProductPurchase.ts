@@ -43,7 +43,12 @@ export function useProductPurchase(p: ProductDetail | undefined) {
     },
     submit: (onDone?: () => void) => {
       if (!p || !v) return;
-      add.mutate({ variantId: v.id, qty: quantity, label: `${name(p)} — ${quantity} ${unit(p.unit)}` }, { onSuccess: onDone });
+      const draft = {
+        productId: p.id, nameUz: p.nameUz, nameRu: p.nameRu, unit: p.unit, categoryId: p.category.id, kind: p.kind,
+        imageUrl: p.images[0]?.url ?? null, minQty: p.minQty, qtyStep: p.qtyStep, attributes: v.attributes,
+        unitPrice: price?.unitPrice ?? v.price, basePrice: v.basePrice,
+      };
+      add.mutate({ variantId: v.id, qty: quantity, label: `${name(p)} — ${quantity} ${unit(p.unit)}`, draft }, { onSuccess: onDone });
     },
   };
 }

@@ -24,7 +24,7 @@ export default function Home() {
 
   const refresh = async () => {
     setRefreshing(true);
-    await Promise.all(['orders', 'buy-again', 'categories', 'products', 'balance', 'notifications'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+    await Promise.all(['orders', 'buy-again', 'categories', 'products', 'balance', 'notifications', 'cart'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
     setRefreshing(false);
   };
 
