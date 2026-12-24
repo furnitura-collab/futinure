@@ -63,7 +63,8 @@ export default function Checkout() {
 
   const submit = (
     <>
-      <TotalRow label={t('itemsCount', { n: count })} amount={total} />
+      {/* Saytda soni xulosa kartasida bor — bu yerda faqat "Jami" (takror yo'q) */}
+      <TotalRow label={site ? t('total') : t('itemsCount', { n: count })} amount={total} />
       <Button
         title={t('placeOrder')}
         block

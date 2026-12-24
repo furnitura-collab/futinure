@@ -21,12 +21,17 @@ SNAPSHOT = Path(__file__).with_name("route_roles.txt")
 ROLES = ("CUSTOMER", "DRIVER", "WAREHOUSE", "MANAGER", "SUPER_ADMIN")
 
 
+def _one(rule: str) -> set[str]:
+    permission, *also = rule.removeprefix("perm:").split("+")
+    return {*PERMISSIONS[permission], *also}
+
+
 def _allowed(rule: str) -> list[str]:
-    """Standart jadval bo'yicha: "perm:orders.view+DRIVER" → ruxsat egalari + qo'shimcha rollar"""
+    """Standart jadval bo'yicha: "perm:orders.view+DRIVER" → ruxsat egalari + qo'shimcha rollar.
+    "perm:a&perm:b" — hammasi kerak (rollar kesishmasi)"""
     if not rule.startswith("perm:"):
         return rule.split(",")
-    permission, *also = rule.removeprefix("perm:").split("+")
-    return [*PERMISSIONS[permission], *also]
+    return sorted(set.intersection(*(_one(r) for r in rule.split("&"))))
 
 
 GUARDED = [(m, p, _allowed(r)) for m, p, r in route_roles() if r not in ("PUBLIC", "ANY_AUTH")]

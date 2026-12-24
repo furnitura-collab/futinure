@@ -108,7 +108,7 @@ export const catalog: Pick<Dictionary, keyof typeof uzPart> = {
     tierFrom: 'от {unit} →',
     addTier: 'Добавить ступень',
     groupPrices: 'Цены для групп',
-    groupHint: 'Пусто — нет цены для группы. Клиенту применяется самая низкая цена (розница, ступень, группа).',
+    groupHint: '0 — нет цены для группы. Клиенту применяется самая низкая цена (розница, ступень, группа).',
     history: 'История цен',
     source: {
       BULK: 'массово',

@@ -25,7 +25,7 @@ export const access = {
       },
       catalog: {
         view: { name: "Katalogni ko'rish", hint: 'Mahsulotlar, kategoriyalar va brendlar' },
-        edit: { name: 'Katalogni tahrirlash', hint: 'Mahsulot, variant, rasm, kategoriya, Excel import/eksport' },
+        edit: { name: 'Katalogni tahrirlash', hint: "Mahsulot, variant, rasm, kategoriya, Excel eksport. Import — narx va ombor ruxsati ham kerak" },
         delete: { name: "Mahsulotni o'chirish", hint: "Mahsulot va variantlarni o'chirish" },
       },
       prices: {

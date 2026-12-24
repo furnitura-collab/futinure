@@ -30,7 +30,7 @@ xodim mijoz ilovasida — "Mebel Xodim / admin paneldan kiring".
 | `payments.manage` — to'lovlar navbati, tasdiqlash, kiritish | | | | ✓ | ✓ |
 | `payments.adjust` — ledger tuzatish, pul qaytarish | | | | | ✓ |
 | `catalog.view` | | | ✓ | ✓ | ✓ |
-| `catalog.edit` — mahsulot, variant, rasm, kategoriya, brend, import/eksport | | | | ✓ | ✓ |
+| `catalog.edit` — mahsulot, variant, rasm, kategoriya, brend, eksport (Excel **import** — `catalog.edit` + `prices.manage` + `stock.manage`: narx va qoldiqni o'zgartiradi) | | | | ✓ | ✓ |
 | `catalog.delete` — mahsulot/variant o'chirish | | | | | ✓ |
 | `prices.manage` — narx guruhlari, ommaviy narx o'zgartirish | | | | | ✓ |
 | `stock.manage` — qoldiq, kirim, inventarizatsiya | | | ✓ | ✓ | ✓ |

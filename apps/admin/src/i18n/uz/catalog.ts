@@ -106,7 +106,7 @@ export const catalog = {
     tierFrom: '{unit}dan →',
     addTier: "Pog'ona qo'shish",
     groupPrices: 'Guruh narxlari',
-    groupHint: "Bo'sh — guruh narxi yo'q. Mijozga eng arzon narx (chakana, pog'ona, guruh) qo'llanadi.",
+    groupHint: "0 — guruh narxi yo'q. Mijozga eng arzon narx (chakana, pog'ona, guruh) qo'llanadi.",
     history: 'Narx tarixi',
     source: {
       BULK: 'ommaviy',

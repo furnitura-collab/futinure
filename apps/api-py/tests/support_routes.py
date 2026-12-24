@@ -21,19 +21,24 @@ def _walk(routes: list[Any], prefix: str = "") -> Iterator[tuple[str, APIRoute]]
 def _roles(route: APIRoute) -> str:
     """ "perm:<ruxsat>[+ROL…]" (super admin o'zgartiradigan), qat'iy rollar ro'yxati, ANY_AUTH yoki PUBLIC"""
     roles: set[str] = set()
+    perms: list[str] = []
     auth = False
     stack = [route.dependant]
     while stack:
         d = stack.pop()
         name = getattr(d.call, "__name__", "")
         auth = auth or name == "current_user"
+        # Bir nechta ruxsat kerak bo'lsa (masalan import: katalog + narx + ombor) — hammasi "&" bilan
         if permission := getattr(d.call, "permission", None):
-            return "+".join([f"perm:{permission}", *d.call.also])
+            perms.append("+".join([f"perm:{permission}", *d.call.also]))
+            continue
         for cell in (d.call.__closure__ or ()) if name == "dep" else ():
             if isinstance(cell.cell_contents, tuple):
                 roles.update(cell.cell_contents)
                 auth = True
         stack.extend(d.dependencies)
+    if perms:
+        return "&".join(sorted(perms))
     return ",".join(sorted(roles)) if roles else ("ANY_AUTH" if auth else "PUBLIC")
 
 

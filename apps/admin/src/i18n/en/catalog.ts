@@ -108,7 +108,7 @@ export const catalog: Pick<Dictionary, keyof typeof uzPart> = {
     tierFrom: '{unit} and up →',
     addTier: 'Add tier',
     groupPrices: 'Group prices',
-    groupHint: 'Empty — no group price. The customer gets the lowest price (retail, tier, group).',
+    groupHint: '0 — no group price. The customer gets the lowest price (retail, tier, group).',
     history: 'Price history',
     source: {
       BULK: 'bulk',

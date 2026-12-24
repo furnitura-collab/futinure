@@ -208,6 +208,9 @@ async def bulk_update(u: PricesManage, body: BulkPriceInput, db: Db):
 @router.post("/catalog/import")
 async def catalog_import(
     u: CatalogEdit,
+    # Import narx va qoldiqni ham o'zgartiradi — ommaviy narx (prices.manage) va kirim (stock.manage) kabi
+    _prices: PricesManage,
+    _stock: StockManage,
     query: Annotated[ImportCommitQuery, Depends(query_model(ImportCommitQuery))],
     db: Db,
     file: Annotated[UploadFile | None, File()] = None,

@@ -79,7 +79,8 @@ export function CatalogPage() {
                       label: t('catalog.export'),
                       onClick: () => void apiDownload('/admin/catalog/export.xlsx', t('catalog.exportFile', { date: new Date().toISOString().slice(0, 10) })),
                     },
-                    { icon: Upload, label: t('catalog.import'), onClick: () => setDialog('import') },
+                    // Import narx va qoldiqni o'zgartiradi — backend ham shu uch ruxsatni talab qiladi
+                    ...(can('prices.manage') && can('stock.manage') ? [{ icon: Upload, label: t('catalog.import'), onClick: () => setDialog('import') }] : []),
                     ...(can('prices.manage') ? [{ icon: Percent, label: t('catalog.bulkPrice'), onClick: () => setDialog('bulk') }] : []),
                   ]
                 : []

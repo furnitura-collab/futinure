@@ -6,9 +6,15 @@ from sqlalchemy.orm import selectinload
 
 from app.models import Product, ProductVariant, StockMovement
 from tests.catalog_excel.helpers import kromka, upload, xlsx
-from tests.support import Ctx, assert_matches
+from tests.support import Ctx, assert_matches, user_with_token
 
 # ───────────────────────── Katalog — Excel ─────────────────────────
+
+
+async def test_import_needs_price_and_stock_permissions(ctx: Ctx, c: SimpleNamespace):
+    # Menejerda catalog.edit bor, lekin narx/qoldiq ruxsati yo'q — import narx va qoldiqni o'zgartiradi
+    manager = (await user_with_token(ctx, "MANAGER")).auth
+    assert (await upload(ctx, manager, xlsx([kromka()]))).status_code == 403
 
 
 async def test_dry_run_shows_result_saves_nothing(ctx: Ctx, c: SimpleNamespace, auth):

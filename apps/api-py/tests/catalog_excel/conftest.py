@@ -12,4 +12,5 @@ async def c(ctx: Ctx) -> SimpleNamespace:
 
 @pytest.fixture
 async def auth(ctx: Ctx, c: SimpleNamespace) -> dict[str, str]:
-    return (await user_with_token(ctx, "MANAGER")).auth
+    # Import narx va qoldiqni o'zgartiradi — standart jadvalda faqat super admin (catalog.edit + prices + stock)
+    return (await user_with_token(ctx, "SUPER_ADMIN")).auth

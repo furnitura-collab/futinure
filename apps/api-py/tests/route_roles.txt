@@ -9,7 +9,7 @@ POST   /admin/brands                                        perm:catalog.edit
 DELETE /admin/brands/{id}                                   perm:catalog.edit
 PATCH  /admin/brands/{id}                                   perm:catalog.edit
 GET    /admin/catalog/export.xlsx                           perm:catalog.edit
-POST   /admin/catalog/import                                perm:catalog.edit
+POST   /admin/catalog/import                                perm:catalog.edit&perm:prices.manage&perm:stock.manage
 GET    /admin/categories                                    perm:catalog.view
 POST   /admin/categories                                    perm:catalog.edit
 PUT    /admin/categories/order                              perm:catalog.edit

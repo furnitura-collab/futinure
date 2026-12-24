@@ -26,7 +26,7 @@ export const access: Pick<Dictionary, 'access'> = {
       },
       catalog: {
         view: { name: 'View catalog', hint: 'Products, categories and brands' },
-        edit: { name: 'Edit catalog', hint: 'Products, variants, images, categories, Excel import/export' },
+        edit: { name: 'Edit catalog', hint: 'Products, variants, images, categories, Excel export. Import also needs price and stock rights' },
         delete: { name: 'Delete products', hint: 'Delete products and variants' },
       },
       prices: {
