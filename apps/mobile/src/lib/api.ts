@@ -1,5 +1,6 @@
 import { API_BASE } from './config';
 import { secureStorage } from './storage';
+import { File as FsFile } from 'expo-file-system';
 
 /**
  * API client: Bearer token, 401 da bir marta refresh (bir vaqtda — bitta so'rov).
@@ -146,6 +147,11 @@ export function authedSource(path: string) {
 export async function fileToForm(file: { uri: string; name: string; mimeType: string; file?: Blob }) {
   const form = new FormData();
   if (file.file) form.append('file', file.file, file.name);
-  else form.append('file', { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+  else {
+    // Expo SDK 58'da global fetch — expo/fetch: RN uslubidagi { uri } qismni yubora olmaydi ("Internet yo'q" bo'lib chiqardi).
+    // Faylni o'qib, { name, type, bytes } ko'rinishida beramiz — expo/fetch shuni multipart qiladi
+    const bytes = await new FsFile(file.uri).bytes();
+    form.append('file', { name: file.name, type: file.mimeType, bytes: async () => bytes } as unknown as Blob);
+  }
   return form;
 }
