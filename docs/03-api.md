@@ -55,8 +55,9 @@ To'liq sxema: `/api/docs` (OpenAPI, zod sxemalardan generatsiya).
 ## Buyurtmalar (mijoz)
 | Metod | Yo'l | Izoh |
 |---|---|---|
-| POST | `/orders` | Header `Idempotency-Key` (8–64 belgi, majburiy). Body: `{ deliveryType, addressId \| warehouseId, deliveryDate?, comment? }`. Tovarlar **server savatidan** olinadi (mijoz narx yubora olmaydi). Yangi → 201; shu kalit bilan takror → 200 + `Idempotent-Replayed: true`. Savatda to'sqinlik qiluvchi muammo → 409 `CART_HAS_ISSUES`. Ism kiritilmagan → 422 `PROFILE_INCOMPLETE` |
-| GET | `/orders` | `?status&active=true\|false&page&limit`. Har kartada `preview` (birinchi 3 tovar: nom, miqdor, birlik), `balanceDue`, `amountDue` (hozir to'lanishi kerak summa, tekshirilayotgan cheklar ayirilgan; `amountDueNow` — `@mebel/shared`), `paymentTerms` |
+| POST | `/orders` | Header `Idempotency-Key` (8–64 belgi, majburiy). Body: `{ deliveryType, addressId \| warehouseId, deliveryDate?, paymentChoice?, comment? }`. `paymentChoice` — faqat yetkazishda: `CASH` (naqd, yetkazganda), `CARD` (karta/Click/Payme, yetkazganda), `PREPAID` (oldindan o'tkazma — chek, hisob tekshirilgach jo'natiladi); olib ketishda saqlanmaydi (mijoz omborda xohlagan usulda to'laydi, menejer yozadi). Tovarlar **server savatidan** olinadi (mijoz narx yubora olmaydi). Yangi → 201; shu kalit bilan takror → 200 + `Idempotent-Replayed: true`. Savatda to'sqinlik qiluvchi muammo → 409 `CART_HAS_ISSUES`. Ism kiritilmagan → 422 `PROFILE_INCOMPLETE` |
+| POST | `/orders/requests` | **Yozma murojaat** (katalogdan tanlamay): `Idempotency-Key` + `{ text (3–2000), deliveryType, addressId \| warehouseId, deliveryDate?, paymentChoice? }` → tovarsiz NEW buyurtma (`requestText`). Sotuvchi buyurtma chatida javob beradi va tovarlarni qo'shadi (`PUT /admin/orders/:id/items`) — shundan keyin oddiy buyurtma |
+| GET | `/orders` | `?kind=orders\|requests&status&active=true\|false&page&limit`. `kind=requests` — tovar qo'shilmagan murojaatlar; standart — buyurtmalar (qabul qilingan murojaatlar ham). Har kartada `preview` (birinchi 3 tovar: nom, miqdor, birlik), `balanceDue`, `amountDue` (hozir to'lanishi kerak summa, tekshirilayotgan cheklar ayirilgan; `amountDueNow` — `@mebel/shared`), `paymentTerms` |
 | GET | `/me/buy-again` | (CUSTOMER) oldin buyurtma qilingan, hozir sotuvdagi variantlar (12 ta, eng so'nggisi birinchi): `lastQty`, joriy `unitPrice`, `stockLevel`, `product` kartasi. Bekor qilingan buyurtmalar hisobga olinmaydi |
 | GET | `/orders/:id` | tarkib, summalar (`balanceDue`), to'lovlar, tarix, `amountDue` (yangi buyurtmada — shartlar saqlangandan keyin avans) |
 | POST | `/orders/:id/cancel` | `{ reason }` — faqat NEW |
@@ -98,7 +99,8 @@ To'liq sxema: `/api/docs` (OpenAPI, zod sxemalardan generatsiya).
 | GET | `/admin/orders/:id` | to'liq + har qatorda qoldiq holati (`stock.shortage`), `creditCheck`, `availableTransitions`, `canSetTerms`, tarix (kim qilgan) |
 | PATCH | `/admin/orders/:id/assign` | `{ managerId \| null }`. Versiyani oshirmaydi |
 | PUT | `/admin/orders/:id/terms` | `{ terms: { paymentTerms, advanceAmount, allowedMethods, deliveryFee, discountTotal, deliveryDate?, vehicleType? }, expectedVersion? }` — faqat NEW (`TERMS_ONLY_NEW`); status o'zgarmaydi. Oldindan to'lovda mijozga "X so'm to'lang" xabari |
-| POST | `/admin/orders/:id/transition` | `{ to, comment?, expectedVersion?, terms? (NEW→PREPARING: saqlanmagan bo'lsa majburiy), overrideCreditLimit?, overrideAdvance?, receiverName? (olib ketishda) }`. Omborchi va haydovchi ham ishlatadi — ruxsatni state machine tekshiradi |
+| PUT | `/admin/orders/:id/items` | (orders.manage) yozma murojaatga tovarlar: `{ items: [{ variantId, qty }], expectedVersion? }` — butun ro'yxat almashtiriladi, mijozning joriy narxi; shartlar va chegirma tozalanadi. Faqat NEW (`ITEMS_ONLY_NEW`) va murojaat (`NOT_A_REQUEST`); `INVALID_ITEMS`, `DUPLICATE_ITEM`. Birinchi marta — mijozga "Murojaatingiz qabul qilindi". Tovarsiz buyurtmani qabul qilish/shart saqlash — 409 `ORDER_EMPTY` |
+| POST | `/admin/orders/:id/transition` | `{ to, comment?, expectedVersion?, terms? (NEW→PREPARING: saqlanmagan bo'lsa majburiy), overrideAdvance?, receiverName? (olib ketishda), payment? }`. `payment: { amount, method }` — faqat olib ketishda topshirish (READY→DELIVERED): mijoz joyida to'lagan pul; `payments.manage` bo'lsa darhol CONFIRMED, aks holda (omborchi) PENDING. Omborchi va haydovchi ham ishlatadi — ruxsatni state machine tekshiradi |
 | GET | `/admin/orders/:id/documents/:type.pdf` | `invoice` (schyot), `waybill` (nakladnoy), `cutting-card` — 2-bosqich |
 
 ### To'lovlar
@@ -180,7 +182,7 @@ Haydovchi faqat o'ziga biriktirilgan buyurtmani ko'radi va o'zgartiradi (boshqas
 | GET | `/driver/deliveries/:orderId` | + tovarlar ro'yxati |
 | POST | `/driver/deliveries/:orderId/start` | `{ expectedVersion? }` READY → OUT_FOR_DELIVERY, delivery `IN_TRANSIT` |
 | POST | `/driver/uploads/proof` | multipart `file` — topshirish surati (yopiq fayl) |
-| POST | `/driver/deliveries/:orderId/deliver` | `{ receiverName, proofUploadId?, cashCollected?, comment?, expectedVersion? }` → DELIVERED. Naqd pul — `PENDING` CASH to'lov (kassaga topshirilganda menejer tasdiqlaydi). Hammasi bitta tranzaksiyada |
+| POST | `/driver/deliveries/:orderId/deliver` | `{ receiverName, proofUploadId?, cashCollected?, collectedMethod?, comment?, expectedVersion? }` → DELIVERED. `cashCollected` — olingan summa (nomi tarixiy), `collectedMethod` — usul (standart CASH): `PENDING` to'lov, naqd kassaga topshirilganda / o'tkazma hisobda ko'ringanda menejer tasdiqlaydi. Hammasi bitta tranzaksiyada |
 | POST | `/driver/deliveries/:orderId/fail` | `{ reason }` → READY (tovar omborga qaytadi), delivery `FAILED`; mijozga va Telegram'ga xabar |
 
 Menejer:

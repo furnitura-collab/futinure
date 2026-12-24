@@ -135,6 +135,7 @@ export const common: Pick<Dictionary, keyof typeof uzPart> = {
   realtime: {
     newOrder: 'New order {number}',
     cashCollected: 'Driver collected cash: {amount}',
+    collected: 'Payment collected: {amount} · {method}',
     newReceipt: 'New receipt: {amount}',
     attachment: 'File',
   },

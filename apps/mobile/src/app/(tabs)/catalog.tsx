@@ -5,6 +5,7 @@ import { CatalogEmpty, CatalogSummary } from '@/components/catalog/CatalogResult
 import { CatalogSidebar } from '@/components/catalog/CatalogSidebar';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { QuickAddSheet } from '@/components/catalog/QuickAddSheet';
+import { RequestCta } from '@/components/request/RequestCta';
 import { useCatalogFilters } from '@/components/catalog/useCatalogFilters';
 import { Appear, Screen } from '@/components/ui';
 import { Grid } from '@/components/web/Grid';
@@ -59,11 +60,14 @@ export default function Catalog() {
           />
           <View onLayout={(e) => setMainWidth(e.nativeEvent.layout.width)}>
             {products.items.length ? (
-              <Grid columns={columns} gap={space(4)}>
-                {products.items.map((p) => (
-                  <ProductCard key={p.id} p={p} width={cardWidth} onQuickAdd={setQuick} />
-                ))}
-              </Grid>
+              <View style={{ gap: space(6) }}>
+                <Grid columns={columns} gap={space(4)}>
+                  {products.items.map((p) => (
+                    <ProductCard key={p.id} p={p} width={cardWidth} onQuickAdd={setQuick} />
+                  ))}
+                </Grid>
+                {!products.hasNextPage && <RequestCta />}
+              </View>
             ) : (
               empty
             )}
@@ -111,6 +115,8 @@ export default function Catalog() {
               />
             }
             ListHeaderComponent={<CatalogSummary total={c.total} active={c.active} />}
+            // Ro'yxat oxirida — topilmagan mahsulotni yozib yuborish (bo'sh holatda u CatalogEmpty ichida)
+            ListFooterComponent={products.items.length > 0 && !products.hasNextPage ? <RequestCta /> : undefined}
             ListEmptyComponent={empty}
             renderItem={({ item, index }) => (
               <Appear index={index % 12}>

@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n';
 import type { OrderDetail } from '@/lib/types';
+import { PaymentChoiceNote } from './PaymentChoiceNote';
 
 /** To'lov: shartlar (bor bo'lsa) va kelgan to'lovlar bitta kartada */
 export function PaymentCard({ order, onRecord }: { order: OrderDetail; onRecord?: () => void }) {
@@ -23,6 +24,7 @@ export function PaymentCard({ order, onRecord }: { order: OrderDetail; onRecord?
       }
       contentClassName="space-y-3 text-sm"
     >
+      <PaymentChoiceNote order={order} />
       {terms && (
         <Inset className="space-y-0.5 text-xs">
           <p className="text-sm font-medium">

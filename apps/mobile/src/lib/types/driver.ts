@@ -1,6 +1,7 @@
 import type {
   DeliveryStatus,
   OrderStatus,
+  PaymentChoice,
   PaymentTerms,
   Unit,
 } from '@mebel/shared';
@@ -28,6 +29,8 @@ export interface DriverDelivery {
     deliveryDate: string | null;
     totalWeightKg: string;
     paymentTerms: PaymentTerms | null;
+    /** Mijoz tanlovi: naqd, karta yoki oldindan o'tkazma */
+    paymentChoice: PaymentChoice | null;
     customerComment: string | null;
     customer: { fullName: string | null; phone: string; customerProfile: { companyName: string | null } | null };
     itemsCount: number;

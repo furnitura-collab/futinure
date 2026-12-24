@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { TextInput } from 'react-native';
+import { CollectMethodPicker, defaultCollectMethod, type CollectMethod } from '@/components/driver/CollectMethod';
 import { AttachmentField } from '@/components/form/AttachmentField';
 import { Button, Card, Input, Screen, Text, useConfirm } from '@/components/ui';
 import { useI18n } from '@/i18n';
@@ -10,14 +11,16 @@ import { useApiMutation } from '@/lib/mutation';
 import type { Picked } from '@/lib/pick';
 import { font, space } from '@/theme';
 
-/** Topshirish: kim qabul qildi, olingan naqd pul, surat — bitta asosiy tugma */
+/** Topshirish: kim qabul qildi, olingan summa va usuli, surat — bitta asosiy tugma */
 export default function DriverDeliver() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, money } = useI18n();
   const q = useDriverDelivery(id);
   const [receiver, setReceiver] = useState('');
-  // Naqd pul oldindan to'ldirilmaydi — haydovchi olganini o'zi yozadi
+  // Summa oldindan to'ldirilmaydi — haydovchi olganini o'zi yozadi; usul — mijoz tanlovidan
   const [cash, setCash] = useState('');
+  const [picked, setPicked] = useState<CollectMethod | null>(null);
+  const collectedMethod = picked ?? defaultCollectMethod(q.data?.order.paymentChoice);
   const [photo, setPhoto] = useState<Picked | null>(null);
   const [comment, setComment] = useState('');
 
@@ -37,6 +40,7 @@ export default function DriverDeliver() {
           receiverName: receiver.trim(),
           proofUploadId,
           cashCollected: cashNum || undefined,
+          collectedMethod: cashNum ? collectedMethod : undefined,
           comment: comment.trim() || undefined,
           expectedVersion: q.data?.order.version,
         },
@@ -93,15 +97,16 @@ export default function DriverDeliver() {
           submitBehavior={toCollect > 0 ? 'submit' : undefined}
           onSubmitEditing={() => (toCollect > 0 ? cashRef.current?.focus() : void submit())}
         />
+        {toCollect > 0 && <CollectMethodPicker value={collectedMethod} onChange={setPicked} />}
         {toCollect > 0 && (
           <Input
             ref={cashRef}
-            label={t('drvCash')}
+            label={t('drvCollected')}
             value={cash}
             onChangeText={(v) => setCash(v.replace(/\D/g, ''))}
             keyboardType="number-pad"
             placeholder="0"
-            hint={t('drvCashHint')}
+            hint={t(collectedMethod === 'CASH' ? 'drvCashHint' : 'drvCollectedHint')}
             error={cashError}
             returnKeyType="done"
             onSubmitEditing={() => void submit()}

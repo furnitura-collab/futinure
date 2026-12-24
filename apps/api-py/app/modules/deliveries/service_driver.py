@@ -74,7 +74,7 @@ async def start(db: AsyncSession, order_id: str, body: DriverStartInput, driver:
 
 
 async def deliver(db: AsyncSession, order_id: str, body: DriverDeliverInput, driver: AuthUser) -> dict[str, Any]:
-    """Topshirish: status + surat + naqd pul — bitta tranzaksiyada"""
+    """Topshirish: status + surat + olingan pul (usuli bilan) — bitta tranzaksiyada"""
     async with transaction(db):
         proof_upload_id: str | None = None
         if body.proof_upload_id:
@@ -108,23 +108,24 @@ async def deliver(db: AsyncSession, order_id: str, body: DriverDeliverInput, dri
             driver,
         )
 
-        cash = body.cash_collected or 0
+        amount = body.cash_collected or 0
+        cash = amount if body.collected_method == "CASH" else 0
         result = await db.execute(
             update(Delivery)
             .where(Delivery.order_id == order_id)
-            .values(proof_upload_id=proof_upload_id, cash_collected=cash if cash > 0 else None, updated_at=utcnow())
+            .values(proof_upload_id=proof_upload_id, cash_collected=cash or None, updated_at=utcnow())
             .execution_options(synchronize_session=False)
         )
         if not result.rowcount:  # type: ignore[attr-defined]
             raise AppError("NOT_FOUND", "Yozuv topilmadi", 404)
-        if cash > 0:
+        if amount > 0:
             # Buyurtma apply() ichida qulflangan; paid_total o'zgarmagan (DELIVERED o'tishi uni o'zgartirmaydi)
             o = (
                 await db.execute(
                     select(Order.id, Order.customer_id, Order.grand_total, Order.paid_total).where(Order.id == order_id)
                 )
             ).one()
-            await payments.create_driver_cash(db, o, cash, driver)
+            await payments.create_collected(db, o, amount, body.collected_method, driver, "Haydovchi topshirishda oldi")
     return await driver_detail(db, order_id, driver)
 
 

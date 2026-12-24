@@ -42,6 +42,7 @@ _ORDER_FIELDS = (
     "delivery_slot",
     "total_weight_kg",
     "payment_terms",
+    "payment_choice",
     "customer_comment",
 )
 _ITEM_FIELDS = ("id", "sku", "name_uz", "name_ru", "unit", "qty", "attributes")

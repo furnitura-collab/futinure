@@ -109,6 +109,7 @@ function Navigator() {
               <Stack.Screen name="product/[id]" options={{ title: '' }} />
               <Stack.Screen name="sku" options={{ title: t('quickSku'), ...modal }} />
               <Stack.Screen name="checkout" options={{ title: t('checkoutTitle') }} />
+              <Stack.Screen name="request" options={{ title: t('requestTitle') }} />
               <Stack.Screen name="order/[id]/index" options={{ title: '' }} />
               <Stack.Screen name="order/[id]/chat" options={{ title: t('chat') }} />
               <Stack.Screen name="pay" options={{ title: t('payTitle'), ...modal }} />

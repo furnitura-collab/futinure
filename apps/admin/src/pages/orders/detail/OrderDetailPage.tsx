@@ -25,6 +25,7 @@ import { OrderItemsCard } from './OrderItemsCard';
 import { OrderProgress } from './OrderProgress';
 import { PaymentCard } from './PaymentCard';
 import { RecordPaymentDialog } from './RecordPaymentDialog';
+import { RequestCard } from './RequestCard';
 import { requiredPrepayment } from './TermsForm';
 import { TransitionDialog } from './TransitionDialog';
 
@@ -92,6 +93,7 @@ export function OrderDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
+          <RequestCard order={order} />
           <OrderItemsCard order={order} />
           {can('orders.chat') && <OrderChat orderId={order.id} />}
         </div>

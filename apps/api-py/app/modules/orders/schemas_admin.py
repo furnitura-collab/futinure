@@ -98,6 +98,13 @@ def set_terms_rule(v: dict[str, Any]) -> list[Issue]:
     return terms_rule(terms, "terms.") if isinstance(terms, dict) else []
 
 
+class CollectedPaymentInput(Schema):
+    """Topshirishda mijozdan olingan to'lov: qancha va qaysi usulda"""
+
+    amount: Annotated[Money, Field(gt=0)]
+    method: PaymentMethod
+
+
 class TransitionInput(Schema):
     to: OrderStatus
     comment: trimmed(0, 1000) | None = None  # type: ignore[valid-type]
@@ -109,11 +116,16 @@ class TransitionInput(Schema):
     override_advance: StrictBool = False
     # Olib ketishda tovarni kim qabul qildi
     receiver_name: trimmed(2, 120) | None = None  # type: ignore[valid-type]
+    # Olib ketishda (READY → DELIVERED): mijoz joyida to'lagan pul va usuli
+    payment: CollectedPaymentInput | None = None
 
 
 def transition_rule(v: dict[str, Any]) -> list[Issue]:
     terms = v.get("terms")
-    return terms_rule(terms, "terms.") if isinstance(terms, dict) else []
+    out = terms_rule(terms, "terms.") if isinstance(terms, dict) else []
+    if v.get("payment") is not None and v.get("to") != "DELIVERED":
+        out.append(_issue("payment", "PAYMENT_ONLY_ON_HANDOVER"))
+    return out
 
 
 class AssignOrderInput(Schema):

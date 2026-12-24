@@ -3,7 +3,7 @@
 from collections import defaultdict
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -14,6 +14,15 @@ from app.models import ChatMessage, Order, OrderItem, Payment, User
 from app.modules.orders.schemas import OrderListQuery
 
 PREVIEW_ITEMS = 3
+
+
+def pending_request() -> Any:
+    """Hali tovar qo'shilmagan (ko'rib chiqilayotgan yoki rad etilgan) murojaat"""
+    return and_(Order.request_text.is_not(None), Order.items_total == 0)
+
+
+def not_pending_request() -> Any:
+    return or_(Order.request_text.is_(None), Order.items_total > 0)
 
 
 def amount_due(o: Any, payments: list[Any]) -> int:
@@ -43,7 +52,7 @@ def unread_for_customer(order_ids: Any) -> Any:
 
 
 async def list_orders(db: AsyncSession, customer_id: str, q: OrderListQuery) -> dict[str, Any]:
-    conds: list[Any] = [Order.customer_id == customer_id]
+    conds: list[Any] = [Order.customer_id == customer_id, pending_request() if q.kind == "requests" else not_pending_request()]
     if q.active is not None:
         conds.append(Order.status.not_in(TERMINAL_STATUSES) if q.active else Order.status.in_(TERMINAL_STATUSES))
     elif q.status:
@@ -99,6 +108,8 @@ async def list_orders(db: AsyncSession, customer_id: str, q: OrderListQuery) -> 
                     "advance_amount",
                     "payment_terms",
                     "allowed_methods",
+                    "payment_choice",
+                    "request_text",
                     "created_at",
                 ),
                 "preview": preview[o.id],

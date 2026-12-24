@@ -30,6 +30,9 @@ from app.services.outbox import add_event
 
 def _terms_columns(order: LockedOrder, body_terms: OrderTermsInput) -> dict[str, Any]:
     """Shartlar tekshiriladi va buyurtma ustunlariga aylantiriladi (summalar qayta hisoblanadi)"""
+    if not order.items:
+        # Yozma murojaat: avval sotuvchi tovarlarni qo'shadi
+        raise AppError("ORDER_EMPTY", "Avval buyurtmaga tovar qo'shing", 409)
     terms = body_terms.terms()
     totals = compute_order_totals(
         [(i.qty, i.unit_price) for i in order.items],
@@ -57,6 +60,8 @@ def _check_payments(order: LockedOrder, columns: dict[str, Any], body: Transitio
 async def accept(db: AsyncSession, order: LockedOrder, body: TransitionInput, actor: AuthUser, assign: dict[str, Any]) -> None:
     """NEW → PREPARING: shartlar (yangi yoki oldin saqlangan), to'lov tekshiruvi, rezerv"""
     ensure_allowed(order, "PREPARING", actor, body.comment)
+    if not order.items:
+        raise AppError("ORDER_EMPTY", "Avval buyurtmaga tovar qo'shing", 409)
     if body.terms:
         columns = _terms_columns(order, body.terms)
     elif order.payment_terms:

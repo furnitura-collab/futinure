@@ -3,7 +3,7 @@
 from pydantic import StrictInt
 
 from app.core.schemas import Money, Schema, Uuid, trimmed
-from app.modules.orders.schemas import IsoDate
+from app.modules.orders.schemas import IsoDate, PaymentMethod
 
 
 class AssignDeliveryInput(Schema):
@@ -30,8 +30,10 @@ class DriverDeliverInput(Schema):
     receiver_name: trimmed(2, 120)  # type: ignore[valid-type]
     # /driver/uploads/proof orqali yuklangan surat
     proof_upload_id: Uuid | None = None
-    # Mijozdan olingan naqd pul — kassaga topshirilganda menejer tasdiqlaydi
+    # Mijozdan olingan pul (nomi tarixiy: avval faqat naqd edi) — menejer tasdiqlaydi
     cash_collected: Money | None = None
+    # Qaysi usulda oldi: naqd, karta o'tkazmasi, Click, Payme…
+    collected_method: PaymentMethod = "CASH"
     comment: trimmed(0, 1000) | None = None  # type: ignore[valid-type]
     expected_version: StrictInt | None = None
 

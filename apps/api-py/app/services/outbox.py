@@ -6,6 +6,7 @@ Hodisa turlari va ma'lumoti (minimal — handler kerakli narsani bazadan o'qiydi
   order.created          { orderId }
   order.status_changed   { orderId, from, to, actorId, comment }
   order.terms_set        { orderId }
+  order.items_set        { orderId, first }   # murojaatga tovarlar qo'shildi
   payment.created        { paymentId }
   payment.confirmed      { paymentId }
   payment.rejected       { paymentId }

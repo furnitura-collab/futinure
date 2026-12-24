@@ -11,18 +11,21 @@ from app.core.http import DumpedJSON, api_router
 from app.core.params import UuidPath
 from app.db import Db
 from app.modules.catalog.schemas import query_model
-from app.modules.orders import acceptance, admin, service, workflow
+from app.modules.orders import acceptance, admin, requests, service, workflow
 from app.modules.orders.schemas import (
     IDEMPOTENCY_KEY_RE,
     AdminOrderListQuery,
     AssignOrderInput,
     CancelOrderInput,
     CreateOrderInput,
+    CreateRequestInput,
     OrderListQuery,
+    SetItemsInput,
     SetTermsInput,
     TransitionInput,
     body_of,
     create_order_rule,
+    create_request_rule,
     set_terms_rule,
     transition_rule,
 )
@@ -50,9 +53,28 @@ async def create(
     Header `Idempotency-Key` majburiy: ilova har "Buyurtma berish" bosilishida bitta kalit yaratadi
     va tarmoq xatosida aynan shu kalit bilan qayta yuboradi.
     """
+    return _created(await service.create(db, u, body, _key(key)))
+
+
+@router.post("/orders/requests", status_code=201)
+async def create_request(
+    u: Customer,
+    body: Annotated[CreateRequestInput, Depends(body_of(CreateRequestInput, create_request_rule))],
+    db: Db,
+    key: Annotated[str | None, Header(alias="idempotency-key")] = None,
+):
+    """Yozma murojaat: mahsulot nomi matn bilan; sotuvchi tovarlarni qo'shgach buyurtmaga aylanadi"""
+    return _created(await requests.create(db, u, body, _key(key)))
+
+
+def _key(key: str | None) -> str:
     if not key or not IDEMPOTENCY_KEY_RE.match(key):
         raise AppError("IDEMPOTENCY_KEY_REQUIRED", "Idempotency-Key header kerak (8–64 belgi)", 400)
-    order, replayed = await service.create(db, u, body, key)
+    return key
+
+
+def _created(result: tuple[dict, bool]) -> DumpedJSON:
+    order, replayed = result
     if replayed:
         return DumpedJSON(order, status_code=200, headers={"Idempotent-Replayed": "true"})
     return DumpedJSON(order, status_code=201)
@@ -109,6 +131,13 @@ async def admin_terms(
 ):
     """Yangi buyurtmaga shartlar (status o'zgarmaydi) — oldindan to'lovda mijoz avansni shundan keyin to'laydi"""
     await acceptance.save_terms(db, id, body, u)
+    return await admin.detail(db, id, u)
+
+
+@router.put("/admin/orders/{id}/items")
+async def admin_items(u: OrdersManage, id: UuidPath, body: Annotated[SetItemsInput, Depends(body_of(SetItemsInput))], db: Db):
+    """Yozma murojaatga tovarlar (faqat NEW). Shartlar tozalanadi — qabul qilishda qayta belgilanadi"""
+    await requests.set_items(db, id, body, u)
     return await admin.detail(db, id, u)
 
 

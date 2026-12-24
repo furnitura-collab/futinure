@@ -120,6 +120,26 @@ async def _deliver(db: AsyncSession, order: LockedOrder, body: TransitionInput, 
         created_by=actor.id,
     )
     await complete_if_settled(db, order.id)
+    if body.payment:
+        if not pickup:
+            raise AppError("PAYMENT_ONLY_ON_PICKUP", "Yetkazishda pulni haydovchi yozadi", 422)
+        await _collect(db, order, body, actor)
+
+
+async def _collect(db: AsyncSession, order: LockedOrder, body: TransitionInput, actor: AuthUser) -> None:
+    """Olib ketishda mijoz joyida to'ladi: menejer — darhol tasdiqlangan, omborchi — kassaga topshirguncha kutishda"""
+    from app.modules.payments.service_customer import create_collected  # payments → workflow (aylana import)
+
+    assert body.payment
+    await create_collected(
+        db,
+        order,
+        body.payment.amount,
+        body.payment.method,
+        actor,
+        f"Olib ketishda oldi: {body.receiver_name}",
+        confirmed=can(actor.role, "payments.manage"),
+    )
 
 
 @dataclass

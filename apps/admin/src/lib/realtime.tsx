@@ -2,7 +2,7 @@ import { createContext, use, useEffect, useRef, useState, type ReactNode } from 
 import { useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
 import { toast } from 'sonner';
-import { RT, type OrderStatus } from '@mebel/shared';
+import { RT, type OrderStatus, type PaymentMethod } from '@mebel/shared';
 import { useI18n } from '@/i18n';
 import { API_URL, tokenStore } from './api';
 import { useAuth } from './auth';
@@ -72,10 +72,18 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       void qc.invalidateQueries({ queryKey: ['orders'] });
       void qc.invalidateQueries({ queryKey: ['order', e.orderId] });
     });
-    s.on(RT.PAYMENT_CREATED, (p: { amount: number; method: string }) => {
+    s.on(RT.PAYMENT_CREATED, (p: { amount: number; method: PaymentMethod; receiptUploadId?: string | null }) => {
       beep();
-      const amount = tr().money(p.amount);
-      toast.info(p.method === 'CASH' ? tr().t('realtime.cashCollected', { amount }) : tr().t('realtime.newReceipt', { amount }));
+      const { t, money, label } = tr();
+      const amount = money(p.amount);
+      // Chek — mijozdan; chek yo'q — topshirishda olingan pul (haydovchi yoki ombor)
+      toast.info(
+        p.receiptUploadId
+          ? t('realtime.newReceipt', { amount })
+          : p.method === 'CASH'
+            ? t('realtime.cashCollected', { amount })
+            : t('realtime.collected', { amount, method: label('paymentMethod', p.method) }),
+      );
       void qc.invalidateQueries({ queryKey: ['payments'] });
     });
     s.on(RT.PAYMENT_UPDATED, (p: { orderId: string | null }) => {

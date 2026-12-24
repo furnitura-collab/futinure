@@ -15,7 +15,7 @@ import { space } from '@/theme';
 /** Bitta yetkazish: manzil (xarita, qo'ng'iroq), olinadigan pul, mijoz, tovarlar va bosqich amali */
 export default function DriverDeliveryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, money, terms, deliveryStatus } = useI18n();
+  const { t, money, terms, choice, deliveryStatus } = useI18n();
   const q = useDriverDelivery(id);
 
   const start = useApiMutation(() => api(`/driver/deliveries/${id}/start`, { body: { expectedVersion: q.data?.order.version } }), {
@@ -87,6 +87,7 @@ export default function DriverDeliveryScreen() {
           ) : (
             <Text muted>{t('drvNoCollect')}</Text>
           )}
+          {o.paymentChoice && <Text v="small">{t('drvChoice', { choice: choice(o.paymentChoice) })}</Text>}
           {d.cashCollected !== null && (
             <Text v="small">
               {t('drvCash')}: {money(d.cashCollected)} — {t('drvCashHint')}

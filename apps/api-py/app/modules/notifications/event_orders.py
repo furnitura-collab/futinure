@@ -25,9 +25,14 @@ async def _order_created(db: AsyncSession, e: OutboxEnvelope) -> None:
         "createdAt": o.created_at,
     }
     await rt.to_staff(rt.ORDER_CREATED, card)
+    where = "🏬 Olib ketadi" if o.delivery_type == "PICKUP" else "🚚 Yetkazish"
+    if o.request_text:
+        text = escape_html(o.request_text[:500])
+        await _tg(f"📝 <b>Yozma murojaat {o.number}</b>\n{_who(x.customer)}\n💬 {text}\n{where}\n{_link(o.id)}")
+        return
     await _tg(
         f"🆕 <b>Yangi buyurtma {o.number}</b>\n{_who(x.customer)}\n{x.active_items} xil tovar, {format_money(o.grand_total)}\n"
-        f"{'🏬 Olib ketadi' if o.delivery_type == 'PICKUP' else '🚚 Yetkazish'}\n{_link(o.id)}"
+        f"{where}\n{_link(o.id)}"
     )
 
 
@@ -99,6 +104,29 @@ async def _order_terms_set(db: AsyncSession, e: OutboxEnvelope) -> None:
             type="order.terms_set",
             template=TEXTS["termsSet"],
             params={"number": o.number, "amount": Som(amount)},
+            payload={"orderId": o.id},
+        ),
+    )
+
+
+async def _order_items_set(db: AsyncSession, e: OutboxEnvelope) -> None:
+    """Murojaatga tovarlar qo'shildi: ilovalar yangilanadi; birinchi marta — mijozga xabar"""
+    x = await _order(db, e.payload["orderId"])
+    o = x.o
+    data = {"orderId": o.id, "number": o.number, "version": o.version}
+    await rt.to_staff(rt.ORDER_TERMS_SET, data)
+    await rt.to_user(o.customer_id, rt.ORDER_TERMS_SET, data)
+    await rt.to_order(o.id, rt.ORDER_TERMS_SET, data)
+    if not e.payload.get("first"):
+        return
+    await notify(
+        db,
+        NotifyInput(
+            event_id=e.id,
+            user_id=o.customer_id,
+            type="order.request_accepted",
+            template=TEXTS["requestAccepted"],
+            params={"number": o.number, "total": Som(o.grand_total)},
             payload={"orderId": o.id},
         ),
     )

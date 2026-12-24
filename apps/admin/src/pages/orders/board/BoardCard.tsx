@@ -7,6 +7,7 @@ import { Store, Truck } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { useI18n } from '@/i18n';
 import { requiredPrepayment } from '../detail/TermsForm';
+import { isPendingRequest } from '../request';
 import { ago, customerName } from '@/lib/format';
 import type { OrderCard } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -20,6 +21,8 @@ function CardBody({ order: o }: { order: OrderCard }) {
   const awaitingPayment = o.status === 'NEW' && requiredPrepayment(o.paymentTerms, o.grandTotal, o.advanceAmount) > o.paidTotal;
   const partlyPaid = o.balanceDue > 0 && o.paidTotal > 0;
   const DeliveryIcon = o.deliveryType === 'DELIVERY' ? Truck : Store;
+  // Yozma murojaat (tovar hali qo'shilmagan): summa o'rnida — matnning boshi
+  const request = isPendingRequest(o);
   return (
     <>
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -29,15 +32,20 @@ function CardBody({ order: o }: { order: OrderCard }) {
         </Hint>
       </div>
       <p className="mt-1 truncate text-sm font-medium">{customerName(o.customer)}</p>
+      {request && <p className="mt-1 line-clamp-2 text-xs break-words whitespace-pre-line text-muted-foreground">{o.requestText}</p>}
       <div className="mt-1.5 flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-sm font-semibold tabular">
-          {money(o.grandTotal)}
-          {partlyPaid && (
-            <Hint label={t('orders.balanceHint')}>
-              <span className="ml-1.5 text-xs font-medium text-warning">−{money(o.balanceDue)}</span>
-            </Hint>
-          )}
-        </span>
+        {request ? (
+          <Badge variant="info">{t('orders.request')}</Badge>
+        ) : (
+          <span className="min-w-0 truncate text-sm font-semibold tabular">
+            {money(o.grandTotal)}
+            {partlyPaid && (
+              <Hint label={t('orders.balanceHint')}>
+                <span className="ml-1.5 text-xs font-medium text-warning">−{money(o.balanceDue)}</span>
+              </Hint>
+            )}
+          </span>
+        )}
         <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
           {o.unreadMessages > 0 && (
             <Hint label={t('orders.unread', { n: o.unreadMessages })}>

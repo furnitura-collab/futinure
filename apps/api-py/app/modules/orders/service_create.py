@@ -1,6 +1,7 @@
 """Mijoz buyurtmalari: yaratish (idempotent)."""
 
 import logging
+from collections.abc import Awaitable, Callable
 from decimal import Decimal
 from typing import Any
 
@@ -32,34 +33,47 @@ async def create(db: AsyncSession, customer: AuthUser, body: CreateOrderInput, k
     Savatdan buyurtma. Idempotent: bir xil kalit bilan qayta so'rov — o'sha buyurtma qaytadi.
     Qaytaradi: (buyurtma, replayed) — replayed=True bo'lsa yangi buyurtma yaratilmadi.
     """
+    return await idempotent(db, customer, key, lambda: _from_cart(db, customer, body, key))
+
+
+async def idempotent(
+    db: AsyncSession, customer: AuthUser, key: str, build: Callable[[], Awaitable[str | None]]
+) -> tuple[dict[str, Any], bool]:
+    """build() tranzaksiya ichida buyurtma yaratadi (id) yoki shu kalitli buyurtma allaqachon bo'lsa None qaytaradi"""
     existing = await _find_by_key(db, customer.id, key)
     if existing:
         return existing, True
     try:
         async with transaction(db):
-            order_id, replayed = await _create_in_tx(db, customer, body, key)
+            order_id = await build()
     except IntegrityError:
         # Ikki parallel so'rov bir xil kalit bilan: ikkinchisi unique cheklovga uriladi
         order = await _find_by_key(db, customer.id, key)
         if order:
             return order, True
         raise
-    if not replayed:
-        log.info("Yangi buyurtma %s", order_id)
-    return await detail(db, customer.id, order_id), replayed
+    if order_id is None:
+        order = await _find_by_key(db, customer.id, key)
+        assert order is not None
+        return order, True
+    log.info("Yangi buyurtma %s", order_id)
+    return await detail(db, customer.id, order_id), False
 
 
-async def _create_in_tx(db: AsyncSession, customer: AuthUser, body: CreateOrderInput, key: str) -> tuple[str, bool]:
-    # Bir xil kalitli parallel so'rovlar navbatga turadi; navbat kelganda buyurtma allaqachon bo'lsa — o'shani qaytaramiz
+async def begin(db: AsyncSession, customer: AuthUser, key: str) -> bool:
+    """Bir xil kalitli parallel so'rovlar navbatga turadi. True — shu kalitli buyurtma allaqachon bor"""
     await db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": f"{customer.id}:{key}"})
-    existing = await db.scalar(select(Order.id).where(Order.customer_id == customer.id, Order.idempotency_key == key))
-    if existing:
-        return existing, True
-
+    if await db.scalar(select(Order.id).where(Order.customer_id == customer.id, Order.idempotency_key == key)):
+        return True
     full_name = (await db.execute(select(User.full_name).where(User.id == customer.id))).scalar_one()
     if not full_name:
         raise AppError("PROFILE_INCOMPLETE", "Buyurtmadan oldin ismingizni kiriting", 422)
+    return False
 
+
+async def _from_cart(db: AsyncSession, customer: AuthUser, body: CreateOrderInput, key: str) -> str | None:
+    if await begin(db, customer, key):
+        return None
     # Savat qatorlarini qulflaymiz: boshqa kalit bilan parallel buyurtma shu savatni ikkinchi marta ololmaydi
     await db.execute(text("SELECT 1 FROM cart_items WHERE user_id = CAST(:id AS uuid) FOR UPDATE"), {"id": customer.id})
     cart = await view(db, customer.id)
@@ -77,25 +91,17 @@ async def _create_in_tx(db: AsyncSession, customer: AuthUser, body: CreateOrderI
             },
         )
 
-    delivery = await _resolve_delivery(db, customer.id, body)
-    nextval = (await db.execute(text("SELECT nextval('order_number_seq')"))).scalar_one()
-    number = f"MO-{business_date()[:4]}-{nextval:06d}"
-
-    order = Order(
-        number=number,
-        customer_id=customer.id,
-        status="NEW",
-        delivery_type=body.delivery_type,
-        **delivery,
+    order = await new_order(
+        db,
+        customer,
+        body,
+        key,
         customer_comment=body.comment,
-        idempotency_key=key,
         items_total=cart.items_total,
         grand_total=cart.items_total,
         total_weight_kg=Decimal(repr(cart.total_weight_kg)),
         total_volume_m3=Decimal(repr(cart.total_volume_m3)),
     )
-    db.add(order)
-    await db.flush()
     for ln in cart.lines:
         db.add(
             OrderItem(
@@ -113,22 +119,36 @@ async def _create_in_tx(db: AsyncSession, customer: AuthUser, body: CreateOrderI
             )
         )
         await db.flush()
+    await db.execute(CartItem.__table__.delete().where(CartItem.user_id == customer.id))
+    after = {"number": order.number, "total": cart.items_total}
+    await audit(db, actor_id=customer.id, entity="order", entity_id=order.id, action="create", after=after)
+    await add_event(db, "order.created", {"orderId": order.id})
+    return order.id
+
+
+async def new_order(db: AsyncSession, customer: AuthUser, body: Any, key: str, **fields: Any) -> Order:
+    """Buyurtma yozuvi (raqam, manzil/ombor, to'lov tanlovi) va tarixning birinchi qatori"""
+    delivery = await _resolve_delivery(db, customer.id, body)
+    nextval = (await db.execute(text("SELECT nextval('order_number_seq')"))).scalar_one()
+    order = Order(
+        number=f"MO-{business_date()[:4]}-{nextval:06d}",
+        customer_id=customer.id,
+        status="NEW",
+        delivery_type=body.delivery_type,
+        # Olib ketishda to'lov usuli tanlanmaydi — mijoz joyida to'laydi, menejer olganini yozadi
+        payment_choice=body.payment_choice if body.delivery_type == "DELIVERY" else None,
+        **delivery,
+        idempotency_key=key,
+        **fields,
+    )
+    db.add(order)
+    await db.flush()
     db.add(OrderStatusHistory(order_id=order.id, from_status=None, to_status="NEW", actor_id=customer.id))
     await db.flush()
-    await db.execute(CartItem.__table__.delete().where(CartItem.user_id == customer.id))
-    await audit(
-        db,
-        actor_id=customer.id,
-        entity="order",
-        entity_id=order.id,
-        action="create",
-        after={"number": number, "total": cart.items_total},
-    )
-    await add_event(db, "order.created", {"orderId": order.id})
-    return order.id, False
+    return order
 
 
-async def _resolve_delivery(db: AsyncSession, customer_id: str, body: CreateOrderInput) -> dict[str, Any]:
+async def _resolve_delivery(db: AsyncSession, customer_id: str, body: Any) -> dict[str, Any]:
     delivery_date = None
     if body.delivery_date:
         if not valid_delivery_date(body.delivery_date):

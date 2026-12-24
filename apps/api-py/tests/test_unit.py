@@ -6,6 +6,7 @@ from sqlalchemy import text
 
 from app import models
 from app.modules.catalog.excel_format import attr_value, parse_bool, parse_money, parse_qty, stable_json
+from app.modules.orders.schemas_common import PAYMENT_CHOICES
 from tests.support import Ctx
 
 # ───────────────────────── Enum sinxronligi ─────────────────────────
@@ -73,6 +74,8 @@ SHARED_NAMES = {
     "STOCK_MOVEMENT_TYPES": models.STOCK_MOVEMENT_TYPE, "ORDER_ITEM_STATUSES": models.ORDER_ITEM_STATUS,
     "PRICE_CHANGE_SOURCES": models.PRICE_CHANGE_SOURCE, "DELIVERY_STATUSES": models.DELIVERY_STATUS,
 }  # fmt: skip
+# Baza enumi emas (text + CHECK) — backend tuple bilan solishtiriladi
+SHARED_TUPLES = {"PAYMENT_CHOICES": PAYMENT_CHOICES}
 
 
 def test_shared_enums_match_backend():
@@ -80,9 +83,11 @@ def test_shared_enums_match_backend():
         name: re.findall(r"'([^']+)'", body)
         for name, body in re.findall(r"export const (\w+) = values\(([^)]*)\)", SHARED_ENUMS.read_text())
     }
-    assert set(found) == set(SHARED_NAMES)
+    assert set(found) == set(SHARED_NAMES) | set(SHARED_TUPLES)
     for name, enum in SHARED_NAMES.items():
         assert sorted(found[name]) == sorted(enum.enums), name
+    for name, values in SHARED_TUPLES.items():
+        assert sorted(found[name]) == sorted(values), name
 
 
 def test_shared_app_roles_match_backend():

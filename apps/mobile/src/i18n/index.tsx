@@ -10,6 +10,7 @@ import {
   type DeliveryStatus,
   type Locale,
   type OrderStatus,
+  type PaymentChoice,
   type PaymentMethod,
   type PaymentStatus,
   type PaymentTerms,
@@ -84,6 +85,8 @@ interface I18n {
   unit: (u: Unit | string) => string;
   terms: (t: PaymentTerms) => string;
   method: (m: PaymentMethod) => string;
+  /** Mijozning to'lov tanlovi (yetkazishda) */
+  choice: (c: PaymentChoice) => string;
   paymentStatus: (s: PaymentStatus) => string;
   level: (l: StockLevel) => string;
   deliveryStatus: (s: DeliveryStatus) => string;
@@ -120,6 +123,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       unit: (u) => (LABELS.unit[locale] as Record<string, string>)[u] ?? u,
       terms: (x) => label('paymentTerms', x, locale),
       method: (m) => label('paymentMethod', m, locale),
+      choice: (c) => label('paymentChoice', c, locale),
       paymentStatus: (s) => label('paymentStatus', s, locale),
       level: (l) => label('stockLevel', l, locale),
       deliveryStatus: (s) => label('deliveryStatus', s, locale),

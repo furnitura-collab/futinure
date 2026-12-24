@@ -4,6 +4,7 @@ import type {
   DeliveryStatus,
   DeliveryType,
   OrderStatus,
+  PaymentChoice,
   PaymentMethod,
   PaymentStatus,
   PaymentTerms,
@@ -29,6 +30,10 @@ export interface OrderCard {
   advanceAmount: number;
   balanceDue: number;
   paymentTerms: PaymentTerms | null;
+  /** Yetkazishda mijoz tanlovi (olib ketishda — null: joyida to'laydi) */
+  paymentChoice: PaymentChoice | null;
+  /** Yozma murojaat matni (mijoz tovarni katalogdan tanlamay yozgan) */
+  requestText: string | null;
   createdAt: string;
   updatedAt: string;
   itemsCount: number;

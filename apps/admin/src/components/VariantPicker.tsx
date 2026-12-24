@@ -22,8 +22,19 @@ export interface PickedVariant {
   minQty: string;
 }
 
-/** Nom yoki SKU bo'yicha qidirib variant tanlash (xodim aniq qoldiqni ko'radi) */
-export function VariantPicker({ onPick, exclude = [] }: { onPick: (v: PickedVariant) => void; exclude?: string[] }) {
+/**
+ * Nom yoki SKU bo'yicha qidirib variant tanlash (xodim aniq qoldiqni ko'radi).
+ * allowEmpty — tugagan tovar ham tanlanadi (murojaatga: sotuvchi keltirib beradi)
+ */
+export function VariantPicker({
+  onPick,
+  exclude = [],
+  allowEmpty = false,
+}: {
+  onPick: (v: PickedVariant) => void;
+  exclude?: string[];
+  allowEmpty?: boolean;
+}) {
   const { t, money, label } = useI18n();
   const [q, setQ] = useState('');
   const query = useDebounced(q.trim());
@@ -57,7 +68,7 @@ export function VariantPicker({ onPick, exclude = [] }: { onPick: (v: PickedVari
         <ul role="listbox" className="max-h-64 divide-y overflow-y-auto rounded-lg border bg-card">
           {rows.length === 0 && !isFetching && <li className="p-3 text-sm text-muted-foreground">{t('picker.notFound')}</li>}
           {rows.map((r) => {
-            const empty = Number(r.availableQty) <= 0 && !r.onOrder;
+            const empty = !allowEmpty && Number(r.availableQty) <= 0 && !r.onOrder;
             return (
               <li key={r.variantId}>
                 <button

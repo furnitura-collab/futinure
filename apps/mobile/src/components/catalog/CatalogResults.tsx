@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { RequestCta } from '@/components/request/RequestCta';
 import { Button, Chip, EmptyState, ErrorState, Row, Text } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { space } from '@/theme';
@@ -21,7 +23,7 @@ export function CatalogSummary({ total, active, right }: { total: number | undef
   );
 }
 
-/** Ro'yxat bo'sh bo'lganda: yuklanmoqda, xato yoki "topilmadi" (filtr bo'lsa — tozalash) */
+/** Ro'yxat bo'sh bo'lganda: yuklanmoqda, xato yoki "topilmadi" (filtr bo'lsa — tozalash; yozma murojaat taklifi) */
 export function CatalogEmpty({
   pending,
   error,
@@ -43,11 +45,14 @@ export function CatalogEmpty({
   if (pending) return <ProductGridSkeleton columns={columns} cardWidth={cardWidth} />;
   if (error) return <ErrorState error={error} onRetry={onRetry} />;
   return (
-    <EmptyState
-      icon="magnifying-glass"
-      title={t('noProducts')}
-      hint={t('noProductsHint')}
-      action={filtered ? <Button title={t('clearFilters')} size="md" onPress={onReset} /> : null}
-    />
+    <View>
+      <EmptyState
+        icon="magnifying-glass"
+        title={t('noProducts')}
+        hint={t('noProductsHint')}
+        action={filtered ? <Button title={t('clearFilters')} size="md" onPress={onReset} /> : null}
+      />
+      <RequestCta />
+    </View>
   );
 }

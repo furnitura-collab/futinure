@@ -18,6 +18,9 @@ export function useAttentionCount() {
   return orders.data?.items.filter((o) => orderAction(o)).length ?? 0;
 }
 
+/** Yozma murojaat — hali tovar qo'shilmagan (tovarlar qo'shilgach oddiy buyurtma) */
+export const isRequest = (o: { requestText: string | null; items: unknown[] }) => !!o.requestText && o.items.length === 0;
+
 /** Mijoz hozir nima qilishi kerak — bitta, eng muhimi */
 export type OrderAction = 'pay' | 'chat';
 

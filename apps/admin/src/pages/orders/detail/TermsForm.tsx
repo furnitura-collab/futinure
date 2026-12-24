@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useI18n, type I18n } from '@/i18n';
 import type { OrderDetail } from '@/lib/types';
+import { choiceTerms } from '../request';
+import { PaymentChoiceNote } from './PaymentChoiceNote';
 
 export interface TermsValue {
   paymentTerms: PaymentTerms;
@@ -33,12 +35,14 @@ export function termsErrors(order: OrderDetail, v: TermsValue, { t, money }: Pic
   };
 }
 
+/** Saqlangan shartlar bo'lsa — ular; aks holda mijoz tanlovi (olib ketishda — istalgan usul) */
 export function defaultTerms(order: OrderDetail): TermsValue {
   const profile = order.customer.customerProfile;
+  const choice = order.paymentTerms ? null : choiceTerms(order);
   return {
-    paymentTerms: order.paymentTerms ?? 'ON_DELIVERY',
+    paymentTerms: order.paymentTerms ?? choice?.paymentTerms ?? 'ON_DELIVERY',
     advanceAmount: order.advanceAmount,
-    allowedMethods: order.allowedMethods.length ? order.allowedMethods : (profile?.allowedPaymentMethods ?? ['CASH']),
+    allowedMethods: order.allowedMethods.length ? order.allowedMethods : (choice?.allowedMethods ?? profile?.allowedPaymentMethods ?? ['CASH']),
     deliveryFee: order.deliveryFee,
     discountTotal: order.discountTotal,
     deliveryDate: order.deliveryDate?.slice(0, 10) ?? '',
@@ -94,6 +98,7 @@ export function TermsForm({
 
   return (
     <div className="grid gap-4">
+      <PaymentChoiceNote order={order} className="-mb-2" />
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label={t('terms.paymentTerms')} required>
           {(f) => (

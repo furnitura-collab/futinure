@@ -18,6 +18,8 @@ DELIVERY_TYPES = ("DELIVERY", "PICKUP")
 # Yangi buyurtmaga tanlanadigan shartlar (nasiya olib tashlangan — eski buyurtmalarda CREDIT bazada qoladi)
 PAYMENT_TERMS = ("PREPAID", "ADVANCE", "ON_DELIVERY")
 PAYMENT_METHODS = ("CASH", "CARD_TRANSFER", "CLICK", "PAYME", "BANK_TRANSFER")
+# Yetkazishda mijoz tanlovi: naqd yetkazganda, karta (Click/Payme/o'tkazma) yetkazganda, oldindan o'tkazma
+PAYMENT_CHOICES = ("CASH", "CARD", "PREPAID")
 
 
 Issue = dict[str, str]
@@ -77,6 +79,7 @@ OrderStatus = zenum(*ORDER_STATUSES)
 DeliveryType = zenum(*DELIVERY_TYPES)
 PaymentTerms = zenum(*PAYMENT_TERMS)
 PaymentMethod = zenum(*PAYMENT_METHODS)
+PaymentChoice = zenum(*PAYMENT_CHOICES)
 PageNo = zcoerce_int(1)
 PageLimit = zcoerce_int(1, 100)
 

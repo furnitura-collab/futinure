@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ORDER_PAYMENT_TERMS, ORDER_STATUSES, PAYMENT_METHODS } from '../enums.js';
-import { moneySchema, paginationSchema, uuidSchema } from './common.js';
+import { moneySchema, paginationSchema, positiveQtySchema, uuidSchema } from './common.js';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'INVALID_DATE');
 
@@ -49,7 +49,16 @@ export const transitionSchema = z.object({
   overrideAdvance: z.boolean().default(false),
   /** Olib ketishda tovarni kim qabul qildi */
   receiverName: z.string().trim().min(2).max(120).optional(),
+  /** Olib ketishda mijoz joyida to'lagan pul va usuli (faqat DELIVERED) */
+  payment: z.object({ amount: moneySchema.positive(), method: z.enum(PAYMENT_METHODS) }).optional(),
 });
+
+/** Yozma murojaatga tovarlar (butun ro'yxat almashtiriladi, faqat NEW) */
+export const setItemsSchema = z.object({
+  items: z.array(z.object({ variantId: uuidSchema, qty: positiveQtySchema })).min(1).max(100),
+  expectedVersion: z.number().int().optional(),
+});
+export type SetItemsInput = z.infer<typeof setItemsSchema>;
 export type TransitionInput = z.infer<typeof transitionSchema>;
 
 export const assignOrderSchema = z.object({ managerId: uuidSchema.nullable() });

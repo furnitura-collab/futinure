@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PAYMENT_METHODS } from '../enums.js';
 import { moneySchema, uuidSchema } from './common.js';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'INVALID_DATE');
@@ -23,8 +24,10 @@ export const driverDeliverSchema = z.object({
   receiverName: z.string().trim().min(2).max(120),
   /** /uploads/delivery-proof orqali yuklangan surat */
   proofUploadId: uuidSchema.optional(),
-  /** Mijozdan olingan naqd pul — kassaga topshirilganda menejer tasdiqlaydi */
+  /** Mijozdan olingan pul (nomi tarixiy) — menejer tasdiqlaydi */
   cashCollected: moneySchema.optional(),
+  /** Qaysi usulda oldi */
+  collectedMethod: z.enum(PAYMENT_METHODS).default('CASH'),
   comment: z.string().trim().max(1000).optional(),
   expectedVersion: z.number().int().optional(),
 });

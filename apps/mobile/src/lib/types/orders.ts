@@ -2,6 +2,7 @@
 import type {
   DeliveryType,
   OrderStatus,
+  PaymentChoice,
   PaymentMethod,
   PaymentStatus,
   PaymentTerms,
@@ -46,6 +47,10 @@ export interface OrderListItem {
   preview: { nameUz: string; nameRu: string; qty: string; unit: Unit }[];
   itemsCount: number;
   unreadMessages: number;
+  /** Yetkazishda mijoz tanlagan to'lov usuli (olib ketishda — null) */
+  paymentChoice: PaymentChoice | null;
+  /** Yozma murojaat matni (tovarlar qo'shilguncha — "Murojaatlar"da) */
+  requestText: string | null;
 }
 
 export interface OrderDetail {
@@ -79,6 +84,8 @@ export interface OrderDetail {
   allowedMethods: PaymentMethod[];
   deliveryDate: string | null;
   customerComment: string | null;
+  paymentChoice: PaymentChoice | null;
+  requestText: string | null;
   cancelReason: string | null;
   addressSnapshot: { addressText: string } | null;
   pickupWarehouse: { name: string; addressText: string; phone: string | null; workHours: string | null } | null;

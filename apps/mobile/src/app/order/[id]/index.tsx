@@ -6,12 +6,13 @@ import { DeliveryInfo } from '@/components/order/DeliveryInfo';
 import { OrderHeaderCard } from '@/components/order/OrderHeaderCard';
 import { OrderItems } from '@/components/order/OrderItems';
 import { PaymentSummary } from '@/components/order/PaymentSummary';
+import { RequestInfo } from '@/components/request/RequestInfo';
 import { Appear, Button, Card, ErrorState, Input, Row, Screen, SkeletonList } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useSite } from '@/lib/layout';
 import { useApiMutation } from '@/lib/mutation';
-import { orderAction } from '@/lib/orders';
+import { isRequest, orderAction } from '@/lib/orders';
 import { useOrderRoom } from '@/lib/realtime';
 import type { OrderDetail } from '@/lib/types';
 import { space } from '@/theme';
@@ -48,14 +49,16 @@ export default function Order() {
     return <Screen>{q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : <SkeletonList count={4} lines={3} />}</Screen>;
   }
   const openChat = () => router.push({ pathname: '/order/[id]/chat', params: { id: o.id } });
-  const canReorder = REORDERABLE.includes(o.status) && !orderAction(o);
+  // Yozma murojaat (tovarsiz): matn va chat — tovar, summa va to'lov bloklari ma'nosiz
+  const request = isRequest(o);
+  const canReorder = !request && REORDERABLE.includes(o.status) && !orderAction(o);
 
-  const header = <OrderHeaderCard o={o} />;
-  const payment = <PaymentSummary o={o} />;
+  const header = request ? <RequestInfo o={o} /> : <OrderHeaderCard o={o} />;
+  const payment = request ? null : <PaymentSummary o={o} />;
   // To'lov — sarlavha kartasida; pastda doim qo'l ostida chat va (yakunlanganda) qayta buyurtma
   const footer = (
     <Row>
-      <Button title={t('chatShort')} accessibilityLabel={t('chat')} variant={canReorder ? 'outline' : 'secondary'} style={{ flex: 1 }} onPress={openChat} />
+      <Button title={t('chatShort')} accessibilityLabel={t('chat')} variant={canReorder ? 'outline' : request ? 'primary' : 'secondary'} style={{ flex: 1 }} onPress={openChat} />
       {canReorder && <Button title={t('buyAgainShort')} style={{ flex: 1 }} loading={reorder.isPending} onPress={() => reorder.mutate(undefined)} />}
     </Row>
   );
@@ -78,9 +81,11 @@ export default function Order() {
     >
       <Stack.Screen options={{ title: o.number }} />
       {!site && <Appear>{header}</Appear>}
-      <Appear index={1}>
-        <OrderItems o={o} />
-      </Appear>
+      {!request && (
+        <Appear index={1}>
+          <OrderItems o={o} />
+        </Appear>
+      )}
       <Appear index={2} style={{ gap: space(4) }}>
         <DeliveryInfo o={o} />
         {!site && payment}
@@ -101,7 +106,7 @@ export default function Order() {
           <Row>
             <Button title={t('back')} variant="outline" onPress={() => setCancelling(false)} style={{ flex: 1 }} />
             <Button
-              title={t('cancelOrder')}
+              title={request ? t('cancelRequest') : t('cancelOrder')}
               variant="destructive"
               loading={cancel.isPending}
               onPress={submitCancel}
@@ -110,7 +115,7 @@ export default function Order() {
           </Row>
         </Card>
       ) : (
-        o.canCancel && <Button title={t('cancelOrder')} variant="ghost" onPress={() => setCancelling(true)} />
+        o.canCancel && <Button title={request ? t('cancelRequest') : t('cancelOrder')} variant="ghost" onPress={() => setCancelling(true)} />
       )}
     </Screen>
   );

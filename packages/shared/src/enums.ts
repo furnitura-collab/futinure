@@ -52,6 +52,14 @@ export const ORDER_PAYMENT_TERMS = ['PREPAID', 'ADVANCE', 'ON_DELIVERY'] as cons
 export const PAYMENT_METHODS = values('CASH', 'CARD_TRANSFER', 'CLICK', 'PAYME', 'BANK_TRANSFER');
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
+/**
+ * Yetkazishda mijoz tanlovi: CASH — naqd yetkazganda, CARD — karta/Click/Payme yetkazganda,
+ * PREPAID — oldindan o'tkazma (chek yuklanadi, menejer hisobni tekshirgach jo'natiladi).
+ * Olib ketishda tanlanmaydi — mijoz joyida to'laydi, menejer olgan usulni yozadi.
+ */
+export const PAYMENT_CHOICES = values('CASH', 'CARD', 'PREPAID');
+export type PaymentChoice = (typeof PAYMENT_CHOICES)[number];
+
 export const PAYMENT_STATUSES = values('PENDING', 'CONFIRMED', 'REJECTED');
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 

@@ -10,10 +10,10 @@ from app.auth.deps import AuthUser
 from app.core.errors import AppError
 from app.core.serialize import row
 from app.db import transaction
-from app.models import CustomerProfile, Payment, Upload
+from app.models import CustomerProfile, Payment, Upload, utcnow
 from app.modules.orders.lock import lock_order
 from app.modules.payments.schemas import MAX_PENDING_PAYMENTS, CustomerPaymentInput, PageParams
-from app.modules.payments.service_common import _exceeds, _load, _pending_sum, payable, payment_json
+from app.modules.payments.service_common import _apply_confirmed, _exceeds, _load, _pending_sum, payable, payment_json
 from app.services.outbox import add_event
 from app.services.storage import RECEIPT_PURPOSE
 
@@ -98,10 +98,13 @@ async def _create_pending(
     return payment_json(loaded)
 
 
-async def create_driver_cash(db: AsyncSession, order: Any, amount: int, driver: AuthUser) -> Payment:
+async def create_collected(
+    db: AsyncSession, order: Any, amount: int, method: str, actor: AuthUser, comment: str, *, confirmed: bool = False
+) -> Payment:
     """
-    Haydovchi topshirishda olgan naqd pul. Kassaga topshirilganda menejer tasdiqlaydi —
-    shungacha PENDING (pul haydovchida). Chaqiruvchi tranzaksiyasida, buyurtma qulflangan holda.
+    Topshirishda mijozdan olingan pul (haydovchi yoki olib ketishda ombor/menejer). Chaqiruvchi tranzaksiyasida,
+    buyurtma qulflangan holda. confirmed=False — PENDING: naqd kassaga topshirilganda, o'tkazma hisob raqamda
+    ko'ringanda menejer tasdiqlaydi. confirmed=True — menejer o'zi qabul qildi (payments.manage).
     order: .id, .customer_id, .grand_total, .paid_total
     """
     pending = await _pending_sum(db, Payment.order_id == order.id)
@@ -112,13 +115,18 @@ async def create_driver_cash(db: AsyncSession, order: Any, amount: int, driver: 
         customer_id=order.customer_id,
         order_id=order.id,
         amount=amount,
-        method="CASH",
-        comment="Haydovchi topshirishda oldi",
-        created_by=driver.id,
+        method=method,
+        comment=comment,
+        created_by=actor.id,
     )
+    if confirmed:
+        payment.status, payment.confirmed_by, payment.confirmed_at = "CONFIRMED", actor.id, utcnow()
     db.add(payment)
     await db.flush()
-    await add_event(db, "payment.created", {"paymentId": payment.id})
+    if confirmed:
+        await _apply_confirmed(db, payment, actor)
+    else:
+        await add_event(db, "payment.created", {"paymentId": payment.id})
     return payment
 
 

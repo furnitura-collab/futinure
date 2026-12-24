@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DELIVERY_TYPES, ORDER_STATUSES } from '../enums.js';
+import { DELIVERY_TYPES, ORDER_STATUSES, PAYMENT_CHOICES } from '../enums.js';
 import { paginationSchema, positiveQtySchema, uuidSchema } from './common.js';
 
 // ───────────── Savat ─────────────
@@ -59,27 +59,40 @@ export const MAX_DELIVERY_DAYS_AHEAD = 60;
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'INVALID_DATE');
 
+const destinationFields = {
+  deliveryType: z.enum(DELIVERY_TYPES),
+  addressId: uuidSchema.optional(),
+  warehouseId: uuidSchema.optional(),
+  /** Mijoz xohlagan sana. Yakuniy sanani menejer taklifda belgilaydi */
+  deliveryDate: isoDate.optional(),
+  /** Faqat yetkazishda; olib ketishda e'tiborga olinmaydi */
+  paymentChoice: z.enum(PAYMENT_CHOICES).optional(),
+};
+
+const destinationRule = (v: { deliveryType: string; addressId?: string; warehouseId?: string }, ctx: z.RefinementCtx) => {
+  if (v.deliveryType === 'DELIVERY' && !v.addressId) {
+    ctx.addIssue({ code: 'custom', path: ['addressId'], message: 'ADDRESS_REQUIRED' });
+  }
+  if (v.deliveryType === 'PICKUP' && !v.warehouseId) {
+    ctx.addIssue({ code: 'custom', path: ['warehouseId'], message: 'WAREHOUSE_REQUIRED' });
+  }
+};
+
 export const createOrderSchema = z
-  .object({
-    deliveryType: z.enum(DELIVERY_TYPES),
-    addressId: uuidSchema.optional(),
-    warehouseId: uuidSchema.optional(),
-    /** Mijoz xohlagan sana. Yakuniy sanani menejer taklifda belgilaydi */
-    deliveryDate: isoDate.optional(),
-    comment: z.string().trim().max(1000).optional(),
-  })
-  .superRefine((v, ctx) => {
-    if (v.deliveryType === 'DELIVERY' && !v.addressId) {
-      ctx.addIssue({ code: 'custom', path: ['addressId'], message: 'ADDRESS_REQUIRED' });
-    }
-    if (v.deliveryType === 'PICKUP' && !v.warehouseId) {
-      ctx.addIssue({ code: 'custom', path: ['warehouseId'], message: 'WAREHOUSE_REQUIRED' });
-    }
-  });
+  .object({ ...destinationFields, comment: z.string().trim().max(1000).optional() })
+  .superRefine(destinationRule);
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+
+/** Yozma murojaat: mahsulot katalogdan tanlanmay, matn bilan yoziladi */
+export const createRequestSchema = z
+  .object({ ...destinationFields, text: z.string().trim().min(3).max(2000) })
+  .superRefine(destinationRule);
+export type CreateRequestInput = z.infer<typeof createRequestSchema>;
 
 export const orderListQuerySchema = paginationSchema.extend({
   status: z.enum(ORDER_STATUSES).optional(),
+  /** requests — ko'rib chiqilayotgan yozma murojaatlar; aks holda buyurtmalar */
+  kind: z.enum(['orders', 'requests']).default('orders'),
   /** true — faqat faol (yakunlanmagan) buyurtmalar */
   active: z
     .enum(['true', 'false'])

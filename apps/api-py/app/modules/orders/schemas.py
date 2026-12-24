@@ -8,9 +8,9 @@ asosiy xatolar bilan birga qaytariladi.
 
 from typing import Annotated, Any
 
-from pydantic import BeforeValidator
+from pydantic import BeforeValidator, StrictInt
 
-from app.core.schemas import Schema, Uuid, custom_error, trimmed
+from app.core.schemas import PositiveQty, Schema, Uuid, custom_error, trimmed
 from app.modules.orders.schemas_admin import (
     AdminOrderListQuery,
     AllowedMethods,
@@ -28,6 +28,7 @@ from app.modules.orders.schemas_common import (
     IDEMPOTENCY_KEY_RE,
     MAX_DELIVERY_DAYS_AHEAD,
     ORDER_STATUSES,
+    PAYMENT_CHOICES,
     PAYMENT_METHODS,
     PAYMENT_TERMS,
     DeliveryType,
@@ -36,6 +37,7 @@ from app.modules.orders.schemas_common import (
     OrderStatus,
     PageLimit,
     PageNo,
+    PaymentChoice,
     PaymentMethod,
     PaymentTerms,
     Rule,
@@ -57,6 +59,11 @@ __all__ = [
     "DELIVERY_TYPES",
     "PAYMENT_TERMS",
     "PAYMENT_METHODS",
+    "PAYMENT_CHOICES",
+    "PaymentChoice",
+    "CreateRequestInput",
+    "create_request_rule",
+    "SetItemsInput",
     "Issue",
     "Rule",
     "zenum",
@@ -86,12 +93,17 @@ __all__ = [
 # ───────────── Mijoz: buyurtma ─────────────
 
 
-class CreateOrderInput(Schema):
+class _Destination(Schema):
     delivery_type: DeliveryType
     address_id: Uuid | None = None
     warehouse_id: Uuid | None = None
     # Mijoz xohlagan sana. Yakuniy sanani menejer taklifda belgilaydi
     delivery_date: IsoDate | None = None
+    # Faqat yetkazishda: olib ketishda mijoz joyida xohlagan usulda to'laydi, menejer o'zi yozadi
+    payment_choice: PaymentChoice | None = None
+
+
+class CreateOrderInput(_Destination):
     comment: trimmed(0, 1000) | None = None  # type: ignore[valid-type]
 
 
@@ -104,6 +116,27 @@ def create_order_rule(v: dict[str, Any]) -> list[Issue]:
     return out
 
 
+class CreateRequestInput(_Destination):
+    """Yozma murojaat: mahsulot nomi, o'lchami, miqdori — erkin matn"""
+
+    text: trimmed(3, 2000)  # type: ignore[valid-type]
+
+
+create_request_rule = create_order_rule
+
+
+class SetItemInput(Schema):
+    variant_id: Uuid
+    qty: PositiveQty
+
+
+class SetItemsInput(Schema):
+    """Sotuvchi murojaatga tovarlarni qo'shadi (butun ro'yxat almashtiriladi)"""
+
+    items: zlist(SetItemInput, 1, 100)  # type: ignore[valid-type]
+    expected_version: StrictInt | None = None
+
+
 def _active(v: Any) -> bool:
     if v not in ("true", "false"):
         raise custom_error('Invalid option: expected one of "true"|"false"')
@@ -114,6 +147,8 @@ class OrderListQuery(Schema):
     page: PageNo = 1
     limit: PageLimit = 20
     status: OrderStatus | None = None
+    # requests — ko'rib chiqilayotgan yozma murojaatlar; aks holda buyurtmalar (qabul qilingan murojaatlar ham)
+    kind: zenum("orders", "requests") = "orders"  # type: ignore[valid-type]
     # true — faqat faol (yakunlanmagan) buyurtmalar
     active: Annotated[bool, BeforeValidator(_active)] | None = None
 

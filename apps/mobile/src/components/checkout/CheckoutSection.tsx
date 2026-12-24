@@ -3,8 +3,8 @@ import { View } from 'react-native';
 import { Text } from '@/components/ui';
 import { space, useTheme } from '@/theme';
 
-/** Raqamlangan bo'lim: 1 Yetkazish usuli, 2 Manzil … — foydalanuvchi qayerdaligini biladi */
-export function CheckoutSection({ n, title, hint, children }: { n: number; title: string; hint?: string; children: ReactNode }) {
+/** Raqamlangan bo'lim: 1 Yetkazish usuli, 2 Manzil … — foydalanuvchi qayerdaligini biladi; required — qizil "*" */
+export function CheckoutSection({ n, title, hint, required, children }: { n: number; title: string; hint?: string; required?: boolean; children: ReactNode }) {
   const { colors } = useTheme();
   return (
     <View style={{ gap: space(3) }}>
@@ -13,7 +13,10 @@ export function CheckoutSection({ n, title, hint, children }: { n: number; title
           <Text v="small" bold color={colors.primaryForeground}>{n}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text v="h2">{title}</Text>
+          <Text v="h2">
+            {title}
+            {required ? <Text v="h2" tone="destructive">{' *'}</Text> : null}
+          </Text>
           {hint ? <Text v="caption">{hint}</Text> : null}
         </View>
       </View>

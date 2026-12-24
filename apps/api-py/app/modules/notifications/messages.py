@@ -56,6 +56,14 @@ DELIVERY_FAILED = _t(
 )
 
 TEXTS: dict[str, Template] = {
+    "requestAccepted": _t(
+        ("Murojaatingiz qabul qilindi", "Ваш запрос принят", "Your request was accepted"),
+        (
+            "{number}: tovarlar qo'shildi, jami {total}. Buyurtmalaringizda ko'ring",
+            "{number}: товары добавлены, итого {total}. Смотрите в заказах",
+            "{number}: items added, total {total}. See it in your orders",
+        ),
+    ),
     "termsSet": _t(
         ("To'lov kutilmoqda", "Ожидается оплата", "Payment required"),
         (

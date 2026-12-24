@@ -4,10 +4,13 @@ import { useI18n } from '@/i18n';
 import type { OrderDetail } from '@/lib/types';
 import { space } from '@/theme';
 
-/** Qayerga / qayerdan: manzil yoki ombor va mijoz izohi (reja sanasi — sarlavha kartasida) */
+/** Qayerga / qayerdan: manzil yoki ombor, to'lov usuli va mijoz izohi (reja sanasi — sarlavha kartasida) */
 export function DeliveryInfo({ o }: { o: OrderDetail }) {
-  const { t } = useI18n();
+  const { t, choice } = useI18n();
   const w = o.pickupWarehouse;
+  const open = !['CANCELLED', 'DELIVERED', 'COMPLETED'].includes(o.status);
+  // Yetkazishda — mijoz tanlovi; olib ketishda — omborda xohlagan usulda (faqat buyurtma ochiq bo'lsa)
+  const pay = w ? (open ? t('pickupPayNote') : null) : o.paymentChoice ? `${t('stepPayment')}: ${choice(o.paymentChoice)}` : null;
   return (
     <Card style={{ gap: space(2) }}>
       <Text v="small" muted>{w ? t('pickupFrom') : t('deliveryTo')}</Text>
@@ -15,6 +18,7 @@ export function DeliveryInfo({ o }: { o: OrderDetail }) {
         <Text bold>{w?.name ?? o.addressSnapshot?.addressText}</Text>
         {w && <Text v="small" muted>{[w.addressText, w.workHours].filter(Boolean).join(' · ')}</Text>}
       </View>
+      {pay ? <Text v="small">{pay}</Text> : null}
       {o.customerComment ? <Text v="small" muted>{`${t('yourComment')}: ${o.customerComment}`}</Text> : null}
     </Card>
   );

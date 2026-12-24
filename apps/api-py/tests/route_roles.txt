@@ -30,6 +30,7 @@ GET    /admin/orders/{id}                                   perm:orders.view
 PATCH  /admin/orders/{id}/assign                            perm:orders.manage
 PUT    /admin/orders/{id}/delivery                          perm:orders.manage
 GET    /admin/orders/{id}/delivery/proof                    perm:orders.view+DRIVER
+PUT    /admin/orders/{id}/items                             perm:orders.manage
 PUT    /admin/orders/{id}/terms                             perm:orders.manage
 POST   /admin/orders/{id}/transition                        perm:orders.view+DRIVER
 GET    /admin/payments                                      perm:payments.manage
@@ -104,6 +105,7 @@ GET    /notifications                                       ANY_AUTH
 POST   /notifications/read                                  ANY_AUTH
 GET    /orders                                              CUSTOMER
 POST   /orders                                              CUSTOMER
+POST   /orders/requests                                     CUSTOMER
 GET    /orders/{id}                                         CUSTOMER
 POST   /orders/{id}/cancel                                  CUSTOMER
 GET    /orders/{id}/messages                                perm:orders.chat+CUSTOMER

@@ -12,6 +12,8 @@ import { useAuth } from '@/lib/auth';
 import { useApiMutation } from '@/lib/mutation';
 import { useValidation } from '@/lib/validation';
 import type { OrderDetail } from '@/lib/types';
+import { hasItems } from '../request';
+import { HandoverPaymentFields, useHandoverPayment } from './HandoverPayment';
 import { defaultTerms, requiredPrepayment, TermsForm, termsErrors, termsGrandTotal, termsPayload, type TermsValue } from './TermsForm';
 
 type Blocked = { code: 'ADVANCE_NOT_PAID'; required: number; paid: number };
@@ -57,6 +59,11 @@ export function TransitionDialog({
   const accept = to === 'PREPARING' && order.status === 'NEW';
   const pickupHandover = to === 'DELIVERED' && order.status === 'READY';
   const canOverride = can('orders.override');
+  // Yozma murojaat: tovar qo'shilmaguncha qabul qilib ham, shart saqlab ham bo'lmaydi
+  const empty = accept && !hasItems(order);
+  // Olib ketishda joyida olingan to'lov (server faqat PICKUP topshirishda qabul qiladi)
+  const pickupPay = pickupHandover && order.deliveryType === 'PICKUP';
+  const handover = useHandoverPayment(order, pickupPay);
   const actionLabel = accept ? t('order.accept') : t(`order.action.${to}`);
   // Shartlar oldin saqlangan va o'zgarmagan bo'lsa — qayta yuborilmaydi
   const termsChanged = !order.paymentTerms || !sameTerms(terms, defaultTerms(order));
@@ -73,7 +80,7 @@ export function TransitionDialog({
           expectedVersion: order.version,
           comment: comment.trim() || undefined,
           ...(accept && termsChanged && { terms: termsPayload(terms) }),
-          ...(pickupHandover && { receiverName: receiverName.trim() }),
+          ...(pickupHandover && { receiverName: receiverName.trim(), ...handover.payload }),
           ...(blocked && { overrideAdvance: true }),
         },
       }),
@@ -105,6 +112,7 @@ export function TransitionDialog({
     ...(accept ? termsErrors(order, terms, i18n) : {}),
     receiverName: pickupHandover && receiverName.trim().length < 2 && t('common.errors.minLength', { n: 2 }),
     comment: needComment && comment.trim().length < 3 && t('common.errors.minLength', { n: 3 }),
+    ...handover.errors,
   });
   const busy = mutation.isPending || saveTerms.isPending;
 
@@ -121,7 +129,7 @@ export function TransitionDialog({
             {t('common.cancel')}
           </Button>
           {offerSave && (
-            <Button loading={saveTerms.isPending} disabled={busy} onClick={() => v.submit(() => saveTerms.mutate(undefined))}>
+            <Button loading={saveTerms.isPending} disabled={busy || empty} onClick={() => v.submit(() => saveTerms.mutate(undefined))}>
               {t('order.saveTerms')}
             </Button>
           )}
@@ -129,7 +137,7 @@ export function TransitionDialog({
             type="submit"
             variant={to === 'CANCELLED' ? 'destructive' : offerSave ? 'outline' : 'default'}
             loading={mutation.isPending}
-            disabled={busy || (!!blocked && !canOverride)}
+            disabled={busy || empty || (!!blocked && !canOverride)}
           >
             {blocked && canOverride ? t('transition.override') : actionLabel}
           </Button>
@@ -137,6 +145,7 @@ export function TransitionDialog({
       }
     >
       <div className="grid gap-4">
+        {empty && <Callout tone="warning">{t('request.addItemsFirst')}</Callout>}
         {accept && (
           <TermsForm
             value={terms}
@@ -153,6 +162,8 @@ export function TransitionDialog({
             {(f) => <Input {...f} autoFocus value={receiverName} onChange={(e) => setReceiverName(e.target.value)} placeholder={t('transition.receiverPlaceholder')} />}
           </FormField>
         )}
+
+        {pickupPay && <HandoverPaymentFields state={handover} errors={{ amount: v.error('paymentAmount'), method: v.error('paymentMethod') }} />}
 
         {blocked && (
           <Callout tone="warning">

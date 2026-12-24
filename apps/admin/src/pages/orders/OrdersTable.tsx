@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { ago, customerName } from '@/lib/format';
 import type { OrderCard, Paginated } from '@/lib/types';
 import { PAY_TONE, payState } from './payment';
+import { isPendingRequest } from './request';
 
 export type Filters = { q?: string; managerId?: string; status?: OrderStatus };
 
@@ -76,22 +77,29 @@ export function OrdersTable({ filters }: { filters: Filters }) {
       id: 'total',
       header: t('orders.grandTotal'),
       align: 'right',
-      cell: (o) => (
-        <span className="inline-flex items-center gap-2">
-          {/* To'lov ustuni md dan kichikda yashirin — holati shu yerda */}
-          <span className="md:hidden">
-            <PayBadge order={o} />
+      cell: (o) =>
+        // Yozma murojaat: summa hali yo'q — belgi va matnning boshi
+        isPendingRequest(o) ? (
+          <span className="inline-flex max-w-56 flex-col items-end gap-1">
+            <Badge variant="info">{t('orders.request')}</Badge>
+            <span className="line-clamp-2 text-left text-xs break-words text-muted-foreground">{o.requestText}</span>
           </span>
-          <span className="font-medium whitespace-nowrap tabular">{money(o.grandTotal)}</span>
-        </span>
-      ),
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            {/* To'lov ustuni md dan kichikda yashirin — holati shu yerda */}
+            <span className="md:hidden">
+              <PayBadge order={o} />
+            </span>
+            <span className="font-medium whitespace-nowrap tabular">{money(o.grandTotal)}</span>
+          </span>
+        ),
       sortValue: (o) => o.grandTotal,
     },
     {
       id: 'payment',
       header: t('orders.payment'),
       hideBelow: 'md',
-      cell: (o) => <PayBadge order={o} />,
+      cell: (o) => (isPendingRequest(o) ? <span className="text-muted-foreground">—</span> : <PayBadge order={o} />),
       sortValue: (o) => o.grandTotal - o.paidTotal,
     },
     { id: 'manager', header: t('orders.manager'), hideBelow: 'lg', cell: (o) => <span className="text-muted-foreground">{o.manager?.fullName ?? '—'}</span> },

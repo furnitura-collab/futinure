@@ -133,6 +133,7 @@ export const common = {
   realtime: {
     newOrder: 'Yangi buyurtma {number}',
     cashCollected: 'Haydovchi naqd oldi: {amount}',
+    collected: "To'lov olindi: {amount} · {method}",
     newReceipt: 'Yangi chek: {amount}',
     attachment: 'Fayl',
   },
