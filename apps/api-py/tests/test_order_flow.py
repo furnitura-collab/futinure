@@ -31,8 +31,8 @@ async def test_delivery_flow_to_completed(ctx: Ctx):
     assert await stock(ctx, k.c.white.id) == (Decimal(120), Decimal(4))
 
     await move(ctx, k.warehouse_user, oid, "READY")
-    # Haydovchisiz jo'natib bo'lmaydi, tugma ham ko'rinmaydi
-    assert "OUT_FOR_DELIVERY" not in [t["to"] for t in (await admin_order(ctx, k, oid))["availableTransitions"]]
+    # Tugma ko'rinadi (admin dialogda haydovchi tanlanadi), lekin server haydovchisiz jo'natmaydi
+    assert "OUT_FOR_DELIVERY" in [t["to"] for t in (await admin_order(ctx, k, oid))["availableTransitions"]]
     await move(ctx, k.manager, oid, "OUT_FOR_DELIVERY", 409)
     await assign_driver(ctx, k, oid)
     assert "OUT_FOR_DELIVERY" in [t["to"] for t in (await admin_order(ctx, k, oid))["availableTransitions"]]

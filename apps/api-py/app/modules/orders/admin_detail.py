@@ -164,9 +164,8 @@ async def detail(db: AsyncSession, order_id: str, viewer: Any, *, scoped: bool =
         "balanceDue": order.grand_total - order.paid_total,
         "availableTransitions": [
             {"to": t.to, "requiresComment": t.requires_comment}
+            # Haydovchi hali yo'q bo'lsa ham "Yo'lda" beriladi: admin dialogda haydovchi tanlanadi (server DRIVER_REQUIRED)
             for t in available_transitions(order.status, viewer.role, order.delivery_type)
-            # Jo'natish — haydovchi biriktirilgandan keyin (tugma oldin ko'rinmaydi)
-            if t.to != "OUT_FOR_DELIVERY" or driver_id
         ],
         # Shartlar (to'lov turi, yetkazish narxi) faqat qabul qilinmagan buyurtmada o'zgaradi
         "canSetTerms": order.status == "NEW" and can(viewer.role, "orders.manage"),

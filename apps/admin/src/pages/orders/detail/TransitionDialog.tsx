@@ -13,6 +13,7 @@ import { useApiMutation } from '@/lib/mutation';
 import { useValidation } from '@/lib/validation';
 import type { OrderDetail } from '@/lib/types';
 import { hasItems } from '../request';
+import { DispatchDriverField, useDispatchDriver } from './DispatchDriver';
 import { HandoverPaymentFields, useHandoverPayment } from './HandoverPayment';
 import { defaultTerms, requiredPrepayment, TermsForm, termsErrors, termsGrandTotal, termsPayload, type TermsValue } from './TermsForm';
 
@@ -64,6 +65,7 @@ export function TransitionDialog({
   // Olib ketishda joyida olingan to'lov (server faqat PICKUP topshirishda qabul qiladi)
   const pickupPay = pickupHandover && order.deliveryType === 'PICKUP';
   const handover = useHandoverPayment(order, pickupPay);
+  const dispatch = useDispatchDriver(order, to === 'OUT_FOR_DELIVERY' && order.status === 'READY');
   const actionLabel = accept ? t('order.accept') : t(`order.action.${to}`);
   // Shartlar oldin saqlangan va o'zgarmagan bo'lsa — qayta yuborilmaydi
   const termsChanged = !order.paymentTerms || !sameTerms(terms, defaultTerms(order));
@@ -73,8 +75,9 @@ export function TransitionDialog({
   const offerSave = prepayPending && termsChanged;
 
   const mutation = useApiMutation(
-    () =>
-      api(`/admin/orders/${order.id}/transition`, {
+    async () => {
+      await dispatch.assign();
+      return api(`/admin/orders/${order.id}/transition`, {
         body: {
           to,
           expectedVersion: order.version,
@@ -83,9 +86,10 @@ export function TransitionDialog({
           ...(pickupHandover && { receiverName: receiverName.trim(), ...handover.payload }),
           ...(blocked && { overrideAdvance: true }),
         },
-      }),
+      });
+    },
     {
-      invalidate: [['order', order.id], ['orders']],
+      invalidate: [['order', order.id], ['orders'], ['drivers']],
       success: t('transition.done', { number: order.number, status: label('orderStatus', to) }),
       onSuccess: onClose,
       silentCodes: ['ADVANCE_NOT_PAID'],
@@ -113,6 +117,7 @@ export function TransitionDialog({
     receiverName: pickupHandover && receiverName.trim().length < 2 && t('common.errors.minLength', { n: 2 }),
     comment: needComment && comment.trim().length < 3 && t('common.errors.minLength', { n: 3 }),
     ...handover.errors,
+    driver: dispatch.need && !dispatch.driverId && t('delivery.pickDriver'),
   });
   const busy = mutation.isPending || saveTerms.isPending;
 
@@ -162,6 +167,8 @@ export function TransitionDialog({
             {(f) => <Input {...f} autoFocus value={receiverName} onChange={(e) => setReceiverName(e.target.value)} placeholder={t('transition.receiverPlaceholder')} />}
           </FormField>
         )}
+
+        <DispatchDriverField state={dispatch} error={v.error('driver')} />
 
         {pickupPay && <HandoverPaymentFields state={handover} errors={{ amount: v.error('paymentAmount'), method: v.error('paymentMethod') }} />}
 

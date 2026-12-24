@@ -192,5 +192,6 @@ export const orders: Pick<Dictionary, keyof typeof uzPart> = {
     date: 'Delivery date',
     assigned: 'Driver assigned',
     unassigned: 'Driver removed',
+    pickDriver: 'Select a driver',
   },
 };

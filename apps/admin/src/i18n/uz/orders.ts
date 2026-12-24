@@ -190,5 +190,6 @@ export const orders = {
     date: 'Yetkazish sanasi',
     assigned: 'Haydovchi biriktirildi',
     unassigned: 'Haydovchi olib tashlandi',
+    pickDriver: 'Haydovchini tanlang',
   },
 };
