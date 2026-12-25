@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Mebel Order",
+    "name": "Furniture Go",
     "slug": "mebel-order",
     "version": "1.0.3",
     "orientation": "portrait",
@@ -25,7 +25,7 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.RECORD_AUDIO"
       ],
-      "versionCode": 4
+      "versionCode": 5
     },
     "web": {
       "output": "single",

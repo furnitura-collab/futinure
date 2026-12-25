@@ -95,7 +95,7 @@ export const profile: Pick<Dict, keyof typeof uzPart> = {
   footerForBuyers: 'For buyers',
   byCode: 'By code',
   cartButton: 'Cart: {n} item, {total}|Cart: {n} items, {total}',
-  copyright: '© {year} Mebel Order. All rights reserved.',
+  copyright: '© {year} Furniture Go. All rights reserved.',
   filters: 'Filters',
   availability: 'Availability',
 };

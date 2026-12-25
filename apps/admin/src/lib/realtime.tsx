@@ -2,7 +2,7 @@ import { createContext, use, useEffect, useRef, useState, type ReactNode } from 
 import { useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
 import { toast } from 'sonner';
-import { RT, type OrderStatus, type PaymentMethod } from '@mebel/shared';
+import { RT, type FeedbackType, type OrderStatus, type PaymentMethod } from '@mebel/shared';
 import { useI18n } from '@/i18n';
 import { API_URL, tokenStore } from './api';
 import { useAuth } from './auth';
@@ -99,10 +99,21 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       void qc.invalidateQueries({ queryKey: ['order', e.orderId] });
       void qc.invalidateQueries({ queryKey: ['drivers'] });
     });
+    s.on(RT.FEEDBACK_CREATED, (f: { type: FeedbackType }) => {
+      const { t, label } = tr();
+      toast.info(t('feedback.newToast', { type: label('feedbackType', f.type) }));
+      void qc.invalidateQueries({ queryKey: ['feedback'] });
+    });
+    s.on(RT.FEEDBACK_UPDATED, () => void qc.invalidateQueries({ queryKey: ['feedback'] }));
     s.on(RT.CHAT_READ, (e: { orderId: string }) => {
       void qc.invalidateQueries({ queryKey: ['chat', e.orderId] });
       void qc.invalidateQueries({ queryKey: ['orders'] });
+      // Chat o'qilganda shu buyurtma chat bildirishnomalari ham o'qilgan (server) — qo'ng'iroqcha soni
+      void qc.invalidateQueries({ queryKey: ['notifications'] });
     });
+
+    // Xodimga bildirishnoma (yangi buyurtma, chek, mijoz xabari) — qo'ng'iroqcha soni va ro'yxati
+    s.on(RT.NOTIFICATION, () => void qc.invalidateQueries({ queryKey: ['notifications'] }));
 
     setSocket(s);
     return () => {

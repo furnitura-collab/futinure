@@ -17,6 +17,9 @@ services:
         value: "+998900000001,+998900000002,+998900000003"
       - key: ADMIN_URL
         value: https://mebel-order.onrender.com/admin/
+      # Mijoz/haydovchi ilovasiga push (Expo). "console" bo'lsa push faqat logga yoziladi
+      - key: PUSH_PROVIDER
+        value: expo
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: OTP_PEPPER

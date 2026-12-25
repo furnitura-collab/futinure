@@ -1,10 +1,9 @@
 import { View } from 'react-native';
-import { formatDate } from '@mebel/shared';
-import { Badge, Card, Divider, Row, Text } from '@/components/ui';
+import { Card, Text } from '@/components/ui';
 import { useI18n, type I18nKey } from '@/i18n';
-import { PAYMENT_TONE } from '@/lib/catalog';
 import type { OrderDetail } from '@/lib/types';
 import { space } from '@/theme';
+import { OrderPayments } from './OrderPayments';
 import { SumRow } from './SumRow';
 
 const TERMS_HINT: Record<NonNullable<OrderDetail['paymentTerms']>, I18nKey> = {
@@ -16,7 +15,7 @@ const TERMS_HINT: Record<NonNullable<OrderDetail['paymentTerms']>, I18nKey> = {
 
 /** To'lov: jami, to'langan, qolgan — oddiy so'zlar bilan; shart va yuborilgan cheklar */
 export function PaymentSummary({ o }: { o: OrderDetail }) {
-  const { t, money, terms, method, paymentStatus } = useI18n();
+  const { t, money, terms, method } = useI18n();
   const open = o.status !== 'CANCELLED';
   return (
     <Card style={{ gap: space(2) }}>
@@ -38,22 +37,7 @@ export function PaymentSummary({ o }: { o: OrderDetail }) {
         </View>
       )}
 
-      {o.payments.length > 0 && (
-        <>
-          <Divider />
-          <Text v="small" muted>{t('sentPayments')}</Text>
-          {o.payments.map((p) => (
-            <View key={p.id} style={{ gap: 2 }}>
-              <Row between gap={space(3)}>
-                <Text v="small" bold style={{ flex: 1, fontVariant: ['tabular-nums'] }}>{money(p.amount)}</Text>
-                <Badge label={paymentStatus(p.status)} tone={PAYMENT_TONE[p.status]} />
-              </Row>
-              <Text v="caption">{`${method(p.method)} · ${formatDate(p.createdAt)}`}</Text>
-              {p.rejectReason ? <Text v="caption" tone="destructive">{p.rejectReason}</Text> : null}
-            </View>
-          ))}
-        </>
-      )}
+      <OrderPayments o={o} />
     </Card>
   );
 }

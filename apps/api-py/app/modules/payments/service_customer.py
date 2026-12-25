@@ -10,12 +10,12 @@ from app.auth.deps import AuthUser
 from app.core.errors import AppError
 from app.core.serialize import row
 from app.db import transaction
-from app.models import CustomerProfile, Payment, Upload, utcnow
+from app.models import CustomerProfile, Payment, utcnow
 from app.modules.orders.lock import lock_order
+from app.modules.payments.receipts import own_receipt
 from app.modules.payments.schemas import MAX_PENDING_PAYMENTS, CustomerPaymentInput, PageParams
 from app.modules.payments.service_common import _apply_confirmed, _exceeds, _load, _pending_sum, payable, payment_json
 from app.services.outbox import add_event
-from app.services.storage import RECEIPT_PURPOSE
 
 # ───────────── Mijoz ─────────────
 
@@ -68,25 +68,14 @@ async def _create_pending(
     )
     if (pending_count or 0) >= MAX_PENDING_PAYMENTS:
         raise AppError("TOO_MANY_PENDING", "Avvalgi to'lovlaringiz hali tekshirilmoqda", 429)
-    receipt = (
-        await db.execute(
-            select(Upload.id, Payment.id.label("payment_id"))
-            .outerjoin(Payment, Payment.receipt_upload_id == Upload.id)
-            .where(Upload.id == body.receipt_upload_id, Upload.owner_id == customer.id, Upload.purpose == RECEIPT_PURPOSE)
-            .limit(1)
-        )
-    ).first()
-    if not receipt:
-        raise AppError.not_found("Chek")
-    if receipt.payment_id:
-        raise AppError("RECEIPT_ALREADY_USED", "Bu chek boshqa to'lovga biriktirilgan", 409)
+    receipt_id = await own_receipt(db, customer.id, body.receipt_upload_id)
 
     payment = Payment(
         customer_id=customer.id,
         order_id=order_id,
         amount=body.amount,
         method=body.method,
-        receipt_upload_id=receipt.id,
+        receipt_upload_id=receipt_id,
         comment=body.comment,
         created_by=customer.id,
     )

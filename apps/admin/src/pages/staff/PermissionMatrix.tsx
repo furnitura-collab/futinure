@@ -12,6 +12,7 @@ const GROUPS: { key: TKey; prefixes: string[] }[] = [
   { key: 'access.groups.payments', prefixes: ['payments.'] },
   { key: 'access.groups.catalog', prefixes: ['catalog.', 'prices.', 'stock.'] },
   { key: 'access.groups.customers', prefixes: ['customers.'] },
+  { key: 'access.groups.feedback', prefixes: ['feedback.'] },
   { key: 'access.groups.staff', prefixes: ['staff.'] },
 ];
 

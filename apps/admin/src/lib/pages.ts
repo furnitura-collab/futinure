@@ -2,6 +2,7 @@
 export const PAGES = {
   orders: () => import('@/pages/orders/OrdersPage').then((m) => m.OrdersPage),
   order: () => import('@/pages/orders/detail/OrderDetailPage').then((m) => m.OrderDetailPage),
+  pos: () => import('@/pages/pos/PosPage').then((m) => m.PosPage),
   payments: () => import('@/pages/payments/PaymentsPage').then((m) => m.PaymentsPage),
   catalog: () => import('@/pages/catalog/CatalogPage').then((m) => m.CatalogPage),
   categories: () => import('@/pages/catalog/CategoriesPage').then((m) => m.CategoriesPage),
@@ -12,6 +13,7 @@ export const PAGES = {
   receivables: () => import('@/pages/reports/ReceivablesPage').then((m) => m.ReceivablesPage),
   staff: () => import('@/pages/staff/StaffPage').then((m) => m.StaffPage),
   roles: () => import('@/pages/staff/RolesPage').then((m) => m.RolesPage),
+  feedback: () => import('@/pages/feedback/FeedbackPage').then((m) => m.FeedbackPage),
 } as const;
 
 export type PageKey = keyof typeof PAGES;

@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.format import format_money
 from app.models import Order
 from app.modules.notifications.event_common import _MISSING, OutboxEnvelope, _link, _order, _role_of, _tg, _who
+from app.modules.notifications.event_staff import staff_order_created
 from app.modules.notifications.messages import DELIVERY_FAILED, READY_FOR_PICKUP, STATUS_TEXT, TEXTS
 from app.modules.notifications.service import NotifyInput, Som, notify
 from app.services import realtime as rt
@@ -25,6 +26,7 @@ async def _order_created(db: AsyncSession, e: OutboxEnvelope) -> None:
         "createdAt": o.created_at,
     }
     await rt.to_staff(rt.ORDER_CREATED, card)
+    await staff_order_created(db, e, x)
     where = "🏬 Olib ketadi" if o.delivery_type == "PICKUP" else "🚚 Yetkazish"
     if o.request_text:
         text = escape_html(o.request_text[:500])

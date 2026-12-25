@@ -14,6 +14,7 @@ from app.core.errors import AppError
 from app.core.serialize import row
 from app.db import transaction
 from app.domain.dates import business_date, to_date
+from app.domain.pickup_slots import pickup_slots, slot_open
 from app.models import Address, CartItem, Order, OrderItem, OrderStatusHistory, User, Warehouse
 from app.modules.cart.service import blocking_issues, view
 from app.modules.orders.schemas import MAX_DELIVERY_DAYS_AHEAD, CreateOrderInput
@@ -161,10 +162,31 @@ async def _resolve_delivery(db: AsyncSession, customer_id: str, body: Any) -> di
             raise AppError.not_found("Manzil")
         snapshot = row(address, exclude=("id", "user_id", "created_at"))
         return {"address_snapshot": snapshot, "pickup_warehouse_id": None, "delivery_date": delivery_date}
-    warehouse = await db.scalar(select(Warehouse.id).where(Warehouse.id == body.warehouse_id, Warehouse.is_active.is_(True)))
+    warehouse = (
+        await db.execute(
+            select(Warehouse.id, Warehouse.work_hours).where(Warehouse.id == body.warehouse_id, Warehouse.is_active.is_(True))
+        )
+    ).one_or_none()
     if not warehouse:
         raise AppError.not_found("Ombor")
-    return {"address_snapshot": null(), "pickup_warehouse_id": warehouse, "delivery_date": delivery_date}
+    slot = body.delivery_slot
+    if slot:
+        check_pickup_slot(slot, body.delivery_date, warehouse.work_hours)
+    return {
+        "address_snapshot": null(),
+        "pickup_warehouse_id": warehouse.id,
+        "delivery_date": delivery_date,
+        "delivery_slot": slot,
+    }
+
+
+def check_pickup_slot(slot: str, iso_date: str, work_hours: str | None) -> None:
+    """Oyna ombor ish vaqtidan bo'lishi va (bugun bo'lsa) hali o'tmagan bo'lishi kerak"""
+    slots = pickup_slots(work_hours)
+    if slot not in slots:
+        raise AppError("INVALID_PICKUP_SLOT", "Bu vaqt ombor ish vaqtiga to'g'ri kelmaydi", 422, {"slots": slots})
+    if not slot_open(slot, iso_date):
+        raise AppError("PICKUP_SLOT_PAST", "Bu vaqt o'tib ketgan — boshqa vaqtni tanlang", 422)
 
 
 async def _find_by_key(db: AsyncSession, customer_id: str, key: str) -> dict[str, Any] | None:

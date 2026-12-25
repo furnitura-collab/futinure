@@ -33,7 +33,8 @@ class ChangePassword(Schema):
 
 
 class DeviceTokenInput(Schema):
-    token: Annotated[str, Field(min_length=10, max_length=300)]
+    # Faqat Expo push tokeni — boshqasi Expo'ga yuborilganda butun bo'lak rad etiladi
+    token: Annotated[str, Field(min_length=10, max_length=300, pattern=r"^Expo(nent)?PushToken\[[^\]]+\]$")]
     platform: Literal["ios", "android", "web"]
 
 

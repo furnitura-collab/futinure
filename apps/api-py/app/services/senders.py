@@ -97,28 +97,46 @@ class ConsolePush:
 
 
 class ExpoPush:
-    """Expo Push API: https://docs.expo.dev/push-notifications/sending-notifications/"""
+    """
+    Expo Push API: https://docs.expo.dev/push-notifications/sending-notifications/
+    100 tadan bo'lib yuboriladi; bir bo'lak xatosi (tarmoq, 5xx) qolganlarini to'xtatmaydi.
+    DeviceNotRegistered — ilova o'chirilgan/token eskirgan: qaytariladi, chaqiruvchi bazadan o'chiradi.
+    """
 
     URL = "https://exp.host/--/api/v2/push/send"
     CHUNK = 100
+    TIMEOUT = 8
+
+    def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        # Testlar uchun: httpx.MockTransport — haqiqiy qurilmalarga hech narsa ketmaydi
+        self._transport = transport
 
     async def send(self, messages: list[PushMessage]) -> list[str]:
         token = get_settings().EXPO_ACCESS_TOKEN
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        headers = {"Content-Type": "application/json", "Accept": "application/json", "Accept-Encoding": "gzip, deflate"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
         invalid: list[str] = []
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with httpx.AsyncClient(timeout=self.TIMEOUT, transport=self._transport) as client:
             for i in range(0, len(messages), self.CHUNK):
                 chunk = messages[i : i + self.CHUNK]
-                body = [{**_push_json(m), "sound": "default", "channelId": "default"} for m in chunk]
-                res = await client.post(self.URL, headers=headers, json=body)
+                body = [{**_push_json(m), "sound": "default", "channelId": "default", "priority": "high"} for m in chunk]
+                try:
+                    res = await client.post(self.URL, headers=headers, json=body)
+                except httpx.HTTPError as e:
+                    log.error("Expo so'rovi bajarilmadi: %r", e)
+                    continue
                 if res.is_error:
-                    log.error("Expo %s: %s", res.status_code, res.text)
+                    log.error("Expo %s: %s", res.status_code, res.text[:500])
                     continue
                 for idx, ticket in enumerate(res.json().get("data") or []):
-                    if ticket.get("status") == "error" and (ticket.get("details") or {}).get("error") == "DeviceNotRegistered":
-                        invalid.append(chunk[idx].to)
+                    if ticket.get("status") != "error" or idx >= len(chunk):
+                        continue
+                    details = ticket.get("details") or {}
+                    if details.get("error") == "DeviceNotRegistered":
+                        invalid.append(details.get("expoPushToken") or chunk[idx].to)
+                    else:
+                        log.warning("Expo push xatosi %s: %s", details.get("error"), ticket.get("message"))
         return invalid
 
 

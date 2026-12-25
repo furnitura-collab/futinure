@@ -11,7 +11,7 @@ export const access: Pick<Dictionary, 'access'> = {
     saved: 'Permissions saved',
     reset: 'Reset to defaults',
     changed: 'You have unsaved changes',
-    groups: { orders: 'Orders', payments: 'Payments', catalog: 'Catalog & stock', customers: 'Customers', staff: 'Staff' },
+    groups: { orders: 'Orders', payments: 'Payments', catalog: 'Catalog & stock', customers: 'Customers', feedback: 'Suggestions and feedback', staff: 'Staff' },
     perm: {
       orders: {
         view: { name: 'View orders', hint: 'List, board and order page' },
@@ -37,6 +37,10 @@ export const access: Pick<Dictionary, 'access'> = {
       },
       customers: {
         manage: { name: 'Customers', hint: 'Customer list, profile, reconciliation, receivables' },
+      },
+      feedback: {
+        view: { name: 'View feedback', hint: 'List of customer suggestions, complaints and questions' },
+        manage: { name: 'Reply to feedback', hint: 'Change status and reply to the customer' },
       },
       staff: {
         manage: { name: 'Staff & permissions', hint: 'Add staff, assign roles, this table' },

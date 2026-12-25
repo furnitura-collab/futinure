@@ -1,0 +1,26 @@
+/** Lug'at bo'limi: mijoz taklif va murojaatlari */
+export const feedback = {
+  feedback: {
+    nav: 'Takliflar',
+    title: 'Taklif va murojaatlar',
+    subtitle: 'Mijozlarning takliflari, shikoyatlari va savollari',
+    all: 'Hammasi',
+    search: 'Matn, mijoz, telefon yoki buyurtma',
+    type: 'Turi',
+    allTypes: 'Barcha turlar',
+    status: 'Holat',
+    order: 'Buyurtma',
+    empty: "Hozircha murojaat yo'q",
+    emptyNew: "Yangi murojaat yo'q",
+    emptyFiltered: 'Hech narsa topilmadi',
+    emptyFilteredHint: "Qidiruv yoki filtrni o'zgartirib ko'ring",
+    reply: 'Javob',
+    replyLabel: 'Mijozga javob',
+    replyPlaceholder: "Javob mijozga bildirishnoma bo'lib boradi",
+    repliedAt: 'Javob berilgan: {date}',
+    save: 'Saqlash',
+    saved: 'Murojaat saqlandi',
+    readOnly: "Holat va javobni o'zgartirishga ruxsat yo'q",
+    newToast: 'Yangi murojaat: {type}',
+  },
+} as const;

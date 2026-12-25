@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { formatDate, formatSlot } from '@mebel/shared';
 import { Card, Text } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import type { OrderDetail } from '@/lib/types';
@@ -18,6 +19,10 @@ export function DeliveryInfo({ o }: { o: OrderDetail }) {
         <Text bold>{w?.name ?? o.addressSnapshot?.addressText}</Text>
         {w && <Text v="small" muted>{[w.addressText, w.workHours].filter(Boolean).join(' · ')}</Text>}
       </View>
+      {/* Mijoz tanlagan olib ketish kuni va soat oynasi */}
+      {w && o.deliverySlot && o.deliveryDate && open ? (
+        <Text v="small" bold>{t('pickupAt', { when: `${formatDate(o.deliveryDate)}, ${formatSlot(o.deliverySlot)}` })}</Text>
+      ) : null}
       {pay ? <Text v="small">{pay}</Text> : null}
       {o.customerComment ? <Text v="small" muted>{`${t('yourComment')}: ${o.customerComment}`}</Text> : null}
     </Card>

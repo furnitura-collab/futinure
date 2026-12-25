@@ -77,3 +77,10 @@ export type PriceChangeSource = (typeof PRICE_CHANGE_SOURCES)[number];
 
 export const DELIVERY_STATUSES = values('ASSIGNED', 'IN_TRANSIT', 'DELIVERED', 'FAILED');
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+
+/** Mijoz murojaati: taklif, shikoyat, savol. Xodim: NEW → IN_PROGRESS → RESOLVED (baza: text + CHECK) */
+export const FEEDBACK_TYPES = values('SUGGESTION', 'COMPLAINT', 'QUESTION');
+export type FeedbackType = (typeof FEEDBACK_TYPES)[number];
+
+export const FEEDBACK_STATUSES = values('NEW', 'IN_PROGRESS', 'RESOLVED');
+export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];

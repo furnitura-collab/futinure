@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.domain.format import format_money
 from app.modules.notifications.event_common import OutboxEnvelope, _payment, _payment_updated, _tg, _who
+from app.modules.notifications.event_staff import staff_payment_created
 from app.modules.notifications.messages import TEXTS
 from app.modules.notifications.service import NotifyInput, Som, notify
 from app.services import realtime as rt
@@ -14,6 +15,7 @@ async def _payment_created(db: AsyncSession, e: OutboxEnvelope) -> None:
     x = await _payment(db, e.payload["paymentId"])
     p = x.p
     await rt.to_staff(rt.PAYMENT_CREATED, x.json())
+    await staff_payment_created(db, e, x)
     head = "💵 <b>Haydovchi naqd oldi" if p.method == "CASH" else "💳 <b>Yangi chek"
     target = f"Buyurtma {x.order['number']}" if x.order else "Umumiy qarzga"
     await _tg(

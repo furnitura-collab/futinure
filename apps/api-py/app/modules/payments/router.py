@@ -12,7 +12,7 @@ from app.auth.deps import AuthUser, require_roles
 from app.auth.permissions import Can
 from app.core.files import read_upload
 from app.core.http import api_router
-from app.core.params import UuidPath
+from app.core.params import UuidPath, uuid_path
 from app.db import Db, transaction
 from app.domain.dates import business_date
 from app.modules.catalog.excel_export import XLSX_TYPE
@@ -30,8 +30,10 @@ from app.modules.customers.schemas import (
 )
 from app.modules.orders.schemas import body_of
 from app.modules.payments import service as payments
+from app.modules.payments.receipts import attach_receipt as attach
 from app.modules.payments.schemas import (
     AdminPaymentInput,
+    AttachReceiptInput,
     CustomerPaymentInput,
     PageParams,
     PaymentListQuery,
@@ -43,6 +45,7 @@ PaymentsManage = Can("payments.manage")
 PaymentsAdjust = Can("payments.adjust")
 CustomersManage = Can("customers.manage")
 ReceiptViewer = Can("payments.manage", "CUSTOMER")
+PaymentId = Annotated[str, Depends(uuid_path("paymentId"))]
 
 router = api_router(tags=["payments"])
 
@@ -66,6 +69,18 @@ async def pay_order(
     u: Customer, id: UuidPath, body: Annotated[CustomerPaymentInput, Depends(body_of(CustomerPaymentInput))], db: Db
 ):
     return await payments.report_for_order(db, u, id, body)
+
+
+@router.post("/orders/{id}/payments/{paymentId}/receipt")
+async def attach_receipt(
+    u: Customer,
+    id: UuidPath,
+    payment_id: PaymentId,
+    body: Annotated[AttachReceiptInput, Depends(body_of(AttachReceiptInput))],
+    db: Db,
+):
+    """Topshirishda olingan (chek yo'q) to'lovga chekni keyin biriktirish"""
+    return await attach(db, u, id, payment_id, body.receipt_upload_id)
 
 
 @router.post("/me/payments", status_code=201)

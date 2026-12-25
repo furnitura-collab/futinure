@@ -1,17 +1,22 @@
+import { useState } from 'react';
 import { formatDateTime } from '@mebel/shared';
-import { Hint } from '@/components/IconButton';
+import { Hint, IconButton } from '@/components/IconButton';
+import { ReceiptText } from '@/components/icons';
 import { Inset } from '@/components/Inset';
 import { SectionCard } from '@/components/SectionCard';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n';
-import type { OrderDetail } from '@/lib/types';
+import type { OrderDetail, PaymentRow } from '@/lib/types';
+import { ReceiptDialog } from '@/pages/payments/PaymentDialogs';
 import { PaymentChoiceNote } from './PaymentChoiceNote';
 
 /** To'lov: shartlar (bor bo'lsa) va kelgan to'lovlar bitta kartada */
 export function PaymentCard({ order, onRecord }: { order: OrderDetail; onRecord?: () => void }) {
   const { t, money, label } = useI18n();
   const terms = order.paymentTerms;
+  // Chek (mijoz yuborgan yoki topshirishdan keyin biriktirgan) — shu yerda oynada ko'rinadi
+  const [receipt, setReceipt] = useState<PaymentRow | null>(null);
   return (
     <SectionCard
       title={t('order.payments')}
@@ -46,11 +51,17 @@ export function PaymentCard({ order, onRecord }: { order: OrderDetail; onRecord?
                   <span className="text-xs text-muted-foreground">{label('paymentMethod', p.method)}</span>
                 </Hint>
               </span>
-              <StatusBadge kind="paymentStatus" value={p.status} />
+              <span className="flex shrink-0 items-center gap-1.5">
+                {p.receipt && (
+                  <IconButton icon={ReceiptText} label={t('payments.showReceipt')} variant="ghost" size="icon-sm" onClick={() => setReceipt(p)} />
+                )}
+                <StatusBadge kind="paymentStatus" value={p.status} />
+              </span>
             </li>
           ))}
         </ul>
       )}
+      {receipt?.receipt && <ReceiptDialog payment={receipt} mimeType={receipt.receipt.mimeType} onClose={() => setReceipt(null)} />}
     </SectionCard>
   );
 }

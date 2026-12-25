@@ -15,7 +15,7 @@ export function Brand({ compact }: { compact?: boolean }) {
       <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-8 shrink-0 rounded-lg" />
       {!compact && (
         <div className="min-w-0 leading-tight">
-          <p className="truncate text-sm font-semibold">Mebel Order</p>
+          <p className="truncate text-sm font-semibold">Furniture Go</p>
           <p className="truncate text-[11px] text-muted-foreground">{t('nav.panel')}</p>
         </div>
       )}

@@ -34,6 +34,9 @@ export interface OrderCard {
   paymentChoice: PaymentChoice | null;
   /** Yozma murojaat matni (mijoz tovarni katalogdan tanlamay yozgan) */
   requestText: string | null;
+  deliveryDate: string | null;
+  /** Olib ketishda mijoz tanlagan soat oynasi "HH:MM-HH:MM" */
+  deliverySlot: string | null;
   createdAt: string;
   updatedAt: string;
   itemsCount: number;
@@ -92,7 +95,6 @@ export interface OrderDetail extends Omit<OrderCard, 'itemsCount' | 'unreadMessa
   discountTotal: number;
   advanceAmount: number;
   allowedMethods: PaymentMethod[];
-  deliveryDate: string | null;
   vehicleType: string | null;
   customerComment: string | null;
   cancelReason: string | null;

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.notifications.event_chat import _chat_message, _chat_read
 from app.modules.notifications.event_common import EntityNotFound, OutboxEnvelope
+from app.modules.notifications.event_feedback import _feedback_created, _feedback_replied
 from app.modules.notifications.event_orders import (
     _delivery_assigned,
     _order_created,
@@ -33,6 +34,8 @@ HANDLERS: dict[str, Callable[[AsyncSession, OutboxEnvelope], Awaitable[None]]] =
     "chat.message": _chat_message,
     "delivery.assigned": _delivery_assigned,
     "chat.read": _chat_read,
+    "feedback.created": _feedback_created,
+    "feedback.replied": _feedback_replied,
 }
 
 

@@ -20,6 +20,10 @@ export const customerPaymentSchema = z.object({
 });
 export type CustomerPaymentInput = z.infer<typeof customerPaymentSchema>;
 
+/** Topshirishda olingan (chek yo'q) to'lovga chekni keyin biriktirish: POST /orders/:id/payments/:paymentId/receipt */
+export const attachReceiptSchema = z.object({ receiptUploadId: uuidSchema });
+export type AttachReceiptInput = z.infer<typeof attachReceiptSchema>;
+
 /** Menejer qabul qilgan pul — darhol tasdiqlangan bo'ladi */
 export const adminPaymentSchema = z.object({
   customerId: uuidSchema,

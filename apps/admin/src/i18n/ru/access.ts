@@ -11,7 +11,7 @@ export const access: Pick<Dictionary, 'access'> = {
     saved: 'Права сохранены',
     reset: 'Сбросить по умолчанию',
     changed: 'Есть несохранённые изменения',
-    groups: { orders: 'Заказы', payments: 'Оплаты', catalog: 'Каталог и склад', customers: 'Клиенты', staff: 'Сотрудники' },
+    groups: { orders: 'Заказы', payments: 'Оплаты', catalog: 'Каталог и склад', customers: 'Клиенты', feedback: 'Предложения и обращения', staff: 'Сотрудники' },
     perm: {
       orders: {
         view: { name: 'Просмотр заказов', hint: 'Список, канбан и страница заказа' },
@@ -37,6 +37,10 @@ export const access: Pick<Dictionary, 'access'> = {
       },
       customers: {
         manage: { name: 'Клиенты', hint: 'Список клиентов, профиль, акт сверки, дебиторка' },
+      },
+      feedback: {
+        view: { name: 'Просмотр обращений', hint: 'Список предложений, жалоб и вопросов клиентов' },
+        manage: { name: 'Ответ на обращения', hint: 'Изменение статуса и ответ клиенту' },
       },
       staff: {
         manage: { name: 'Сотрудники и права', hint: 'Добавление сотрудников, роли, эта таблица' },

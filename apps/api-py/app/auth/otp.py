@@ -53,7 +53,7 @@ async def request_otp(db: AsyncSession, phone: str, ip: str | None) -> dict[str,
     async with transaction(db):
         db.add(OtpCode(phone=phone, code_hash=_hash(phone, code), expires_at=utcnow() + timedelta(seconds=OTP_TTL_SECONDS)))
     if not is_test:
-        await sms_sender().send(phone, f"Mebel Order: tasdiqlash kodi {code}. Kodni hech kimga bermang.")
+        await sms_sender().send(phone, f"Furniture Go: tasdiqlash kodi {code}. Kodni hech kimga bermang.")
     return {"expiresIn": OTP_TTL_SECONDS, "retryAfter": 60}
 
 

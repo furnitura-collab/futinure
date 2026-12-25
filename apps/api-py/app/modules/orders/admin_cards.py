@@ -79,6 +79,8 @@ async def _cards(db: AsyncSession, orders: list[Order]) -> list[dict[str, Any]]:
                 "advanceAmount": o.advance_amount,
                 "paymentChoice": o.payment_choice,
                 "requestText": o.request_text,
+                "deliveryDate": o.delivery_date,
+                "deliverySlot": o.delivery_slot,
                 "createdAt": o.created_at,
                 "updatedAt": o.updated_at,
                 "customer": {

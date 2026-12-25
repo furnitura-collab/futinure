@@ -75,7 +75,7 @@ export function LoginPage() {
         <div className="mb-5 flex items-center gap-2.5">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-9 rounded-lg" />
           <div className="leading-tight">
-            <p className="text-sm font-semibold">Mebel Order</p>
+            <p className="text-sm font-semibold">Furniture Go</p>
             <h1 className="text-xs text-muted-foreground">{t('auth.subtitle')}</h1>
           </div>
         </div>

@@ -10,7 +10,7 @@ export const access = {
     saved: 'Ruxsatlar saqlandi',
     reset: 'Standartga qaytarish',
     changed: "Saqlanmagan o'zgarishlar bor",
-    groups: { orders: 'Buyurtmalar', payments: "To'lovlar", catalog: 'Katalog va ombor', customers: 'Mijozlar', staff: 'Xodimlar' },
+    groups: { orders: 'Buyurtmalar', payments: "To'lovlar", catalog: 'Katalog va ombor', customers: 'Mijozlar', feedback: 'Taklif va murojaatlar', staff: 'Xodimlar' },
     perm: {
       orders: {
         view: { name: "Buyurtmalarni ko'rish", hint: "Ro'yxat, kanban va buyurtma sahifasi" },
@@ -36,6 +36,10 @@ export const access = {
       },
       customers: {
         manage: { name: 'Mijozlar', hint: "Mijozlar ro'yxati, profil, akt-sverka, debitorlik" },
+      },
+      feedback: {
+        view: { name: "Murojaatlarni ko'rish", hint: "Mijozlarning taklif, shikoyat va savollari ro'yxati" },
+        manage: { name: 'Murojaatlarga javob', hint: "Holatni o'zgartirish va mijozga javob yozish" },
       },
       staff: {
         manage: { name: 'Xodimlar va ruxsatlar', hint: "Xodim qo'shish, rol berish, shu jadval" },

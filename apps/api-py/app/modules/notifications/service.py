@@ -78,10 +78,13 @@ async def notify(db: AsyncSession, n: NotifyInput) -> bool:
     created = await db.scalar(select(Notification).where(Notification.event_id == n.event_id, Notification.user_id == n.user_id))
     await realtime.to_user(n.user_id, realtime.NOTIFICATION, created)
 
-    if devices:
+    if devices and created:
         try:
             invalid = await push_sender().send(
-                [PushMessage(to=t, title=title, body=body, data={"type": n.type, **n.payload}) for t in devices]
+                [
+                    PushMessage(to=t, title=title, body=body, data={"type": n.type, "notificationId": created.id, **n.payload})
+                    for t in devices
+                ]
             )
             if invalid:
                 async with transaction(db):

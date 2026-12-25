@@ -50,6 +50,7 @@ from app.models.catalog import (
     Warehouse,
 )
 from app.models.deliveries import Delivery, DeliverySlot, DeliveryZone, VehicleType
+from app.models.feedback import FEEDBACK_STATUSES, FEEDBACK_TYPES, Feedback
 from app.models.orders import CartItem, CuttingList, CuttingPart, Favorite, Order, OrderItem, OrderStatusHistory
 from app.models.payments import LedgerEntry, Payment
 from app.models.system import AuditLog, ChatMessage, Notification, OutboxEvent, Setting, Upload
@@ -121,4 +122,7 @@ __all__ = [
     "Upload",
     "OutboxEvent",
     "Setting",
+    "Feedback",
+    "FEEDBACK_TYPES",
+    "FEEDBACK_STATUSES",
 ]

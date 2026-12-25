@@ -38,6 +38,9 @@ export const RT = {
   CHAT_MESSAGE: 'chat.message',
   CHAT_READ: 'chat.read',
   DELIVERY_ASSIGNED: 'delivery.assigned',
+  /** Yangi taklif/murojaat (xodimlarga); javob yoki holat o'zgardi (mijoz va xodimlarga) */
+  FEEDBACK_CREATED: 'feedback.created',
+  FEEDBACK_UPDATED: 'feedback.updated',
   NOTIFICATION: 'notification',
   ORDER_SUBSCRIBE: 'order.subscribe',
   ORDER_UNSUBSCRIBE: 'order.unsubscribe',

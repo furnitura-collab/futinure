@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { APP_ROLES } from '@mebel/shared';
 import { api, ApiError, tokens, type Tokens } from './api';
+import { forgetPushToken } from './pushToken';
 import { useI18n } from '@/i18n';
 import type { Me } from './types';
 
@@ -58,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Server ham tekshiradi (app: 'customer'); bu — eski server versiyasi uchun ikkinchi himoya
       if (!APP_ROLES.customer.includes(profile.role)) {
         await api('/auth/logout', { body: { refreshToken: t.refreshToken } }).catch(() => undefined);
-        throw new ApiError(403, 'USE_ADMIN_PANEL', 'Xodimlar «Mebel Xodim» ilovasi yoki admin paneldan kiradi');
+        throw new ApiError(403, 'USE_ADMIN_PANEL', 'Xodimlar «Furniture Go Xodim» ilovasi yoki admin paneldan kiradi');
       }
       qc.setQueryData(['me'], profile);
       await tokens.set({ accessToken: t.accessToken, refreshToken: t.refreshToken });
@@ -77,6 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 async function closeSession() {
   const t = tokens.get();
+  // Push tokeni — kirish tokeni hali amal qilayotganda (keyin so'rov 401 bo'ladi)
+  if (t) await forgetPushToken();
   if (t) await api('/auth/logout', { body: { refreshToken: t.refreshToken } }).catch(() => undefined);
   await tokens.set(null);
 }

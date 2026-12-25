@@ -56,3 +56,9 @@ class PaymentListQuery(PageParams):
     q: trimmed(2, 100) | None = None  # type: ignore[valid-type]
     date_from: IsoDate | None = Field(default=None, alias="from")
     date_to: IsoDate | None = Field(default=None, alias="to")
+
+
+class AttachReceiptInput(Schema):
+    """Topshirishda olingan to'lovga chekni keyin biriktirish"""
+
+    receipt_upload_id: Uuid

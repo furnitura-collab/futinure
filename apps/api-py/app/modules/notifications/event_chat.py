@@ -5,8 +5,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.serialize import row
 from app.models import ChatMessage, Order, Upload, User
 from app.modules.notifications.event_common import OutboxEnvelope
+from app.modules.notifications.event_staff import staff_chat_message
 from app.modules.notifications.messages import TEXTS
 from app.modules.notifications.service import NotifyInput, notify
+from app.modules.notifications.staff import read_order_chat
 from app.services import realtime as rt
 
 
@@ -30,6 +32,7 @@ async def _chat_message(db: AsyncSession, e: OutboxEnvelope) -> None:
     if sender.role == "CUSTOMER":
         # Admin panelda ro'yxatdagi "o'qilmagan" belgisi uchun
         await rt.to_staff(rt.CHAT_MESSAGE, data)
+        await staff_chat_message(db, e, order, sender.full_name or sender.phone, m.text)
         return
     await rt.to_user(order.customer_id, rt.CHAT_MESSAGE, data)
     await notify(
@@ -52,4 +55,5 @@ async def _chat_read(db: AsyncSession, e: OutboxEnvelope) -> None:
         return
     await rt.to_order(o.id, rt.CHAT_READ, p)
     if p.get("readerRole") == "STAFF":
+        await read_order_chat(db, o.id)
         await rt.to_staff(rt.CHAT_READ, p)

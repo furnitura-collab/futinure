@@ -29,7 +29,8 @@ async def test_chat_customer_writes_manager_realtime_manager_replies_customer_pu
     assert_matches(m1.json(), {"text": "Kromka ham kerak, 25 metr", "sender": {"role": "CUSTOMER"}})
     await drain()
     assert_matches(await incoming, {"id": m1.json()["id"], "orderNumber": o["number"]})
-    assert await notifications(s, s.manager_user.user.id) == []
+    # Menejerga — admin panel qo'ng'iroqchasi (yangi buyurtma + mijoz xabari), mijozga emas
+    assert [n.type for n in await notifications(s, s.manager_user.user.id)] == ["staff.order_created", "staff.chat_message"]
 
     assert (await send(s, o["id"], s.manager, {"text": "Qo'shib taklif yuboraman"})).status_code == 201
     await drain()

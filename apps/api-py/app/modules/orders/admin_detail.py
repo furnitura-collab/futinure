@@ -22,6 +22,7 @@ from app.models import (
     Payment,
     PriceGroup,
     ProductVariant,
+    Upload,
     User,
     Warehouse,
 )
@@ -93,8 +94,16 @@ async def detail(db: AsyncSession, order_id: str, viewer: Any, *, scoped: bool =
             )
         )
     ).all()
+    # Chek turi (rasm/PDF) shu so'rovning o'zida — alohida so'rovsiz
     payments = (
-        await db.scalars(fresh(select(Payment).where(Payment.order_id == order_id).order_by(Payment.created_at.desc())))
+        await db.execute(
+            fresh(
+                select(Payment, Upload.mime_type)
+                .outerjoin(Upload, Upload.id == Payment.receipt_upload_id)
+                .where(Payment.order_id == order_id)
+                .order_by(Payment.created_at.desc())
+            )
+        )
     ).all()
     delivery = (await db.scalars(fresh(select(Delivery).where(Delivery.order_id == order_id)))).first()
 
@@ -159,7 +168,11 @@ async def detail(db: AsyncSession, order_id: str, viewer: Any, *, scoped: bool =
         "manager": _user_pick(manager, "id", "fullName", "phone"),
         "pickupWarehouse": row(warehouse) if warehouse else None,
         "statusHistory": [row(h, actor=actor_json(h.actor_id)) for h in history],
-        "payments": [row(p) for p in payments] if finance else [],
+        "payments": [
+            row(p, receipt={"id": p.receipt_upload_id, "mimeType": mime} if p.receipt_upload_id else None) for p, mime in payments
+        ]
+        if finance
+        else [],
         "delivery": row(delivery, driver=_user_pick(driver, "id", "fullName", "phone")) if delivery else None,
         "balanceDue": order.grand_total - order.paid_total,
         "availableTransitions": [

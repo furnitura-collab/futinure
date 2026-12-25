@@ -35,6 +35,8 @@ xodim mijoz ilovasida — "Mebel Xodim / admin paneldan kiring".
 | `prices.manage` — narx guruhlari, ommaviy narx o'zgartirish | | | | | ✓ |
 | `stock.manage` — qoldiq, kirim, inventarizatsiya | | | ✓ | ✓ | ✓ |
 | `customers.manage` — mijozlar, akt-sverka, debitorlik | | | | ✓ | ✓ |
+| `feedback.view` — mijoz taklif va murojaatlari | | | | ✓ | ✓ |
+| `feedback.manage` — murojaat holati va javob | | | | ✓ | ✓ |
 | `staff.manage` — xodimlar | | | | | ✓ |
 
 ¹ Omborchi faqat **qabul qilingan** buyurtmalarni ko'radi (Yig'ilmoqda, Tayyor, Yo'lda); yangi, yakunlangan va bekor

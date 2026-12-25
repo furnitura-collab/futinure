@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { DeliveryType, PaymentChoice } from '@mebel/shared';
+import { pickupSlots, slotOpen, type DeliveryType, type PaymentChoice } from '@mebel/shared';
 import type { I18nKey } from '@/i18n';
 import { api } from '@/lib/api';
 import type { Address, Warehouse } from '@/lib/types';
@@ -18,11 +18,17 @@ export function useDestination() {
   const [warehouseId, setWarehouseId] = useState<string | null>(null);
   const [date, setDate] = useState('');
   const [payment, setPayment] = useState<PaymentChoice | null>(null);
+  const [slot, setSlot] = useState<string | null>(null);
 
   const pickup = type === 'PICKUP';
   const selectedAddress = addressId ?? addresses.data?.[0]?.id ?? null;
   const selectedWarehouse = warehouseId ?? warehouses.data?.[0]?.id ?? null;
   const loading = addresses.isPending || warehouses.isPending;
+  const warehouse = warehouses.data?.find((w) => w.id === selectedWarehouse) ?? null;
+
+  // Olib ketish vaqti: tanlangan kun va ombor ish vaqtidan; bugun o'tganlari o'chiq. Kun/ombor almashsa — eski tanlov tushadi
+  const slots = pickup && date ? pickupSlots(warehouse?.workHours).map((value) => ({ value, open: slotOpen(value, date) })) : [];
+  const selectedSlot = slot && slots.some((x) => x.value === slot && x.open) ? slot : null;
 
   // Yetkazishda nima yetishmayapti — tugma ostida bir jumla (omborlardan biri doim tanlangan)
   const missing: I18nKey | null = pickup ? null : !selectedAddress ? 'noAddressesHint' : !payment ? 'choosePayment' : null;
@@ -31,7 +37,9 @@ export function useDestination() {
   /** API tanasi: manzil/ombor, sana va (faqat yetkazishda) to'lov usuli */
   const payload = () => ({
     deliveryType: type,
-    ...(pickup ? { warehouseId: selectedWarehouse } : { addressId: selectedAddress, paymentChoice: payment ?? undefined }),
+    ...(pickup
+      ? { warehouseId: selectedWarehouse, deliverySlot: (date && selectedSlot) || undefined }
+      : { addressId: selectedAddress, paymentChoice: payment ?? undefined }),
     deliveryDate: date || undefined,
   });
 
@@ -50,6 +58,10 @@ export function useDestination() {
     setDate,
     payment,
     setPayment,
+    warehouse,
+    slots,
+    slot: selectedSlot,
+    setSlot,
     missing,
     ready,
     payload,

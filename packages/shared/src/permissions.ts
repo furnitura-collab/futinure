@@ -21,6 +21,9 @@ export const PERMISSIONS = {
   'prices.manage': ['SUPER_ADMIN'],
   'stock.manage': ['WAREHOUSE', 'MANAGER', 'SUPER_ADMIN'],
   'customers.manage': ['MANAGER', 'SUPER_ADMIN'],
+  // Mijoz taklif va murojaatlari: ko'rish; holat va javob
+  'feedback.view': ['MANAGER', 'SUPER_ADMIN'],
+  'feedback.manage': ['MANAGER', 'SUPER_ADMIN'],
   'staff.manage': ['SUPER_ADMIN'],
 } as const satisfies Record<string, readonly Role[]>;
 

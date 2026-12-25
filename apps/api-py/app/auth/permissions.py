@@ -36,6 +36,8 @@ PERMISSIONS: dict[str, tuple[str, ...]] = {
     "prices.manage": ("SUPER_ADMIN",),
     "stock.manage": ("WAREHOUSE", *MANAGERS),
     "customers.manage": MANAGERS,
+    "feedback.view": MANAGERS,
+    "feedback.manage": MANAGERS,
     "staff.manage": ("SUPER_ADMIN",),
 }
 

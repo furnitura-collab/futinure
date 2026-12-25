@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { formatDate } from '@mebel/shared';
+import { formatDate, formatSlot } from '@mebel/shared';
 import { IconLink } from '@/components/IconLink';
 import { Inset } from '@/components/Inset';
 import { MapPin } from '@/components/icons';
@@ -20,6 +20,9 @@ export function DeliverySection({ order, children }: { order: OrderDetail; child
     >
       {a && <p>{a.addressText}</p>}
       {order.pickupWarehouse && <p>{order.pickupWarehouse.name}</p>}
+      {order.pickupWarehouse && order.deliverySlot && (
+        <p className="font-medium">{t('order.pickupAt', { when: `${formatDate(order.deliveryDate)}, ${formatSlot(order.deliverySlot)}` })}</p>
+      )}
       <p className="text-xs text-muted-foreground">
         {[...(extras || []), t('order.deliveryDate', { date: formatDate(order.deliveryDate) }), t('order.weight', { kg: order.totalWeightKg })].join(' · ')}
       </p>

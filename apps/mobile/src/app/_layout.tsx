@@ -71,7 +71,8 @@ function Navigator() {
   const { scheme, colors } = useTheme();
   const { navTheme, header } = useNavChrome();
   const { wide } = useLayout();
-  usePushNotifications();
+  // Push bosilganda ochiladigan ekran — Stack chizilgandan keyin
+  usePushNotifications(!booting && fontsReady && !!me);
 
   const customer = me?.role === 'CUSTOMER';
   const driver = me?.role === 'DRIVER';
@@ -113,10 +114,12 @@ function Navigator() {
               <Stack.Screen name="order/[id]/index" options={{ title: '' }} />
               <Stack.Screen name="order/[id]/chat" options={{ title: t('chat') }} />
               <Stack.Screen name="pay" options={{ title: t('payTitle'), ...modal }} />
+              <Stack.Screen name="receipt" options={{ title: t('attachReceiptTitle'), ...modal }} />
               <Stack.Screen name="balance" options={{ title: t('paymentsHistory') }} />
               <Stack.Screen name="addresses" options={{ title: t('addresses') }} />
               <Stack.Screen name="address-new" options={{ title: t('addAddress'), ...modal }} />
               <Stack.Screen name="notifications" options={{ title: t('notifications') }} />
+              <Stack.Screen name="feedback" options={{ title: t('feedbackTitle') }} />
             </Stack.Protected>
             <Stack.Protected guard={driver || (!!customer && !needsSetup)} redirectTo={home}>
               <Stack.Screen name="password" options={{ title: t('changePassword'), ...modal }} />

@@ -75,7 +75,9 @@ SHARED_NAMES = {
     "PRICE_CHANGE_SOURCES": models.PRICE_CHANGE_SOURCE, "DELIVERY_STATUSES": models.DELIVERY_STATUS,
 }  # fmt: skip
 # Baza enumi emas (text + CHECK) — backend tuple bilan solishtiriladi
-SHARED_TUPLES = {"PAYMENT_CHOICES": PAYMENT_CHOICES}
+SHARED_TUPLES = {
+    "PAYMENT_CHOICES": PAYMENT_CHOICES, "FEEDBACK_TYPES": models.FEEDBACK_TYPES, "FEEDBACK_STATUSES": models.FEEDBACK_STATUSES,
+}  # fmt: skip
 
 
 def test_shared_enums_match_backend():

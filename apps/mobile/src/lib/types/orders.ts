@@ -51,6 +51,9 @@ export interface OrderListItem {
   paymentChoice: PaymentChoice | null;
   /** Yozma murojaat matni (tovarlar qo'shilguncha — "Murojaatlar"da) */
   requestText: string | null;
+  deliveryDate: string | null;
+  /** Olib ketish vaqti "HH:MM-HH:MM" (faqat olib ketishda) */
+  deliverySlot: string | null;
 }
 
 export interface OrderDetail {
@@ -83,6 +86,8 @@ export interface OrderDetail {
   advanceAmount: number;
   allowedMethods: PaymentMethod[];
   deliveryDate: string | null;
+  /** Olib ketish vaqti "HH:MM-HH:MM" (faqat olib ketishda) */
+  deliverySlot: string | null;
   customerComment: string | null;
   paymentChoice: PaymentChoice | null;
   requestText: string | null;
@@ -90,9 +95,21 @@ export interface OrderDetail {
   addressSnapshot: { addressText: string } | null;
   pickupWarehouse: { name: string; addressText: string; phone: string | null; workHours: string | null } | null;
   statusHistory: { fromStatus: OrderStatus | null; toStatus: OrderStatus; comment: string | null; createdAt: string }[];
-  payments: { id: string; amount: number; method: PaymentMethod; status: PaymentStatus; createdAt: string; rejectReason: string | null }[];
+  payments: OrderPayment[];
   canCancel: boolean;
   createdAt: string;
+}
+
+export interface OrderPayment {
+  id: string;
+  amount: number;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  createdAt: string;
+  rejectReason: string | null;
+  hasReceipt: boolean;
+  /** Topshirishda olingan (chek yo'q) o'tkazma — mijoz chekni keyin biriktiradi */
+  canAttachReceipt: boolean;
 }
 
 export interface ChatMessage {

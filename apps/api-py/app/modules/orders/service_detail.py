@@ -14,6 +14,7 @@ from app.models import Order, OrderItem, OrderStatusHistory, Payment, Warehouse
 from app.modules.orders import workflow
 from app.modules.orders.lock import lock_order
 from app.modules.orders.service_list import amount_due
+from app.modules.payments.receipts import can_attach_receipt
 
 
 async def detail(db: AsyncSession, customer_id: str, order_id: str) -> dict[str, Any]:
@@ -57,7 +58,15 @@ async def detail(db: AsyncSession, customer_id: str, order_id: str) -> dict[str,
             warehouse = {"id": w.id, "name": w.name, "addressText": w.address_text, "phone": w.phone, "workHours": w.work_hours}
     payments = (
         await db.execute(
-            select(Payment.id, Payment.amount, Payment.method, Payment.status, Payment.created_at, Payment.reject_reason)
+            select(
+                Payment.id,
+                Payment.amount,
+                Payment.method,
+                Payment.status,
+                Payment.created_at,
+                Payment.reject_reason,
+                Payment.receipt_upload_id,
+            )
             .where(Payment.order_id == order_id)
             .order_by(Payment.created_at.desc())
         )
@@ -80,6 +89,9 @@ async def detail(db: AsyncSession, customer_id: str, order_id: str) -> dict[str,
                 "status": p.status,
                 "createdAt": p.created_at,
                 "rejectReason": p.reject_reason,
+                "hasReceipt": p.receipt_upload_id is not None,
+                # Topshirishda olingan (chek yo'q) o'tkazmaga mijoz chekni keyin biriktiradi
+                "canAttachReceipt": can_attach_receipt(p),
             }
             for p in payments
         ],

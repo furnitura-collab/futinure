@@ -1,12 +1,11 @@
-import { router } from 'expo-router';
 import { View } from 'react-native';
 import { LogoMark } from '@/components/LogoMark';
-import { HEADER_BUTTON, HeaderControls } from '@/components/nav/HeaderControls';
-import { CountBadge, IconButton, Text } from '@/components/ui';
+import { BellButton } from '@/components/nav/BellButton';
+import { HeaderControls } from '@/components/nav/HeaderControls';
+import { Text } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useSite } from '@/lib/layout';
-import { useUnreadCount } from '@/lib/notifications';
 import { space } from '@/theme';
 
 /**
@@ -17,7 +16,6 @@ export function HomeHeader() {
   const { me } = useAuth();
   const { t } = useI18n();
   const { site } = useSite();
-  const unread = useUnreadCount();
   const p = me?.customerProfile;
   const first = me?.fullName?.split(/\s+/)[0] ?? '';
 
@@ -35,16 +33,7 @@ export function HomeHeader() {
         </View>
       )}
       {!site && <HeaderControls />}
-      {!site && (
-        <View>
-          <IconButton icon="bell" size={HEADER_BUTTON} label={t('notifications')} onPress={() => router.push('/notifications')} />
-          {unread > 0 && (
-            <View pointerEvents="none" style={{ position: 'absolute', top: -6, right: -6 }}>
-              <CountBadge count={unread} />
-            </View>
-          )}
-        </View>
-      )}
+      {!site && <BellButton />}
     </View>
   );
 }

@@ -68,7 +68,7 @@ def create_app() -> FastAPI:
             await redis_mod.close()
 
     app = FastAPI(
-        title="Mebel Order API",
+        title="Furniture Go API",
         lifespan=lifespan,
         docs_url=f"{API_PREFIX}/docs",
         openapi_url=f"{API_PREFIX}/openapi.json",

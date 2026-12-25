@@ -7,6 +7,7 @@ import { CheckoutSection } from './CheckoutSection';
 import { DateChoice } from './DateChoice';
 import { DestinationPicker } from './DestinationPicker';
 import { PaymentChoicePicker, PickupPayNote } from './PaymentChoicePicker';
+import { TimeSlotChoice } from './TimeSlotChoice';
 import type { Destination } from './useDestination';
 
 /** Usul → manzil/ombor → sana → to'lov: rasmiylashtirish va yozma murojaatda bir xil bloklar (start — birinchi raqam) */
@@ -36,6 +37,7 @@ export function DestinationSections({ d, start = 1 }: { d: Destination; start?: 
 
       <CheckoutSection n={start + 2} title={t('stepDate')} hint={t('stepDateHint')}>
         <DateChoice value={d.date} onChange={d.setDate} />
+        <TimeSlotChoice d={d} />
       </CheckoutSection>
 
       <CheckoutSection n={start + 3} title={t('stepPayment')} required={!d.pickup}>

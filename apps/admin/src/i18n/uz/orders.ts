@@ -73,6 +73,8 @@ export const orders = {
     needsLoaders: 'yuk tushiruvchi kerak',
     showOnMap: "Xaritada ko'rish",
     deliveryDate: 'Sana: {date}',
+    pickupAt: 'Olib ketish vaqti: {when}',
+    pickupTime: 'Mijoz olib ketadigan vaqt',
     weight: "Og'irlik: {kg} kg",
     advance: 'Avans: {amount}',
     payments: "To'lovlar",

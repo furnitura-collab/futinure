@@ -23,6 +23,8 @@ POST   /admin/customers/{id}/ledger/adjust                  perm:payments.adjust
 GET    /admin/customers/{id}/reconciliation                 perm:customers.manage
 POST   /admin/customers/{id}/refunds                        perm:payments.adjust
 GET    /admin/drivers                                       perm:orders.manage
+GET    /admin/feedback                                      perm:feedback.view
+PATCH  /admin/feedback/{id}                                 perm:feedback.manage
 GET    /admin/orders                                        perm:orders.view
 GET    /admin/orders/kanban                                 perm:orders.view
 GET    /admin/orders/managers                               perm:orders.manage
@@ -38,6 +40,10 @@ POST   /admin/payments                                      perm:payments.manage
 GET    /admin/payments/{id}                                 perm:payments.manage
 POST   /admin/payments/{id}/confirm                         perm:payments.manage
 POST   /admin/payments/{id}/reject                          perm:payments.manage
+GET    /admin/pos/customers                                 perm:orders.manage
+POST   /admin/pos/orders                                    perm:orders.manage
+GET    /admin/pos/products                                  perm:orders.manage
+POST   /admin/pos/quote                                     perm:orders.manage
 GET    /admin/price-groups                                  perm:catalog.edit
 POST   /admin/price-groups                                  perm:prices.manage
 DELETE /admin/price-groups/{id}                             perm:prices.manage
@@ -89,6 +95,8 @@ POST   /driver/uploads/proof                                DRIVER
 GET    /favorites                                           CUSTOMER
 DELETE /favorites/{product_id}                              CUSTOMER
 PUT    /favorites/{product_id}                              CUSTOMER
+GET    /feedback                                            CUSTOMER
+POST   /feedback                                            CUSTOMER
 GET    /health                                              PUBLIC
 GET    /me                                                  ANY_AUTH
 PATCH  /me                                                  ANY_AUTH
@@ -112,6 +120,7 @@ GET    /orders/{id}/messages                                perm:orders.chat+CUS
 POST   /orders/{id}/messages                                perm:orders.chat+CUSTOMER
 POST   /orders/{id}/messages/read                           perm:orders.chat+CUSTOMER
 POST   /orders/{id}/payments                                CUSTOMER
+POST   /orders/{id}/payments/{paymentId}/receipt            CUSTOMER
 GET    /payment-info                                        PUBLIC
 GET    /payments/{id}/receipt                               perm:payments.manage+CUSTOMER
 POST   /pricing/quote                                       PUBLIC

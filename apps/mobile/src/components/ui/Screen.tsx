@@ -42,7 +42,7 @@ interface ScreenProps {
   contentStyle?: StyleProp<ViewStyle>;
   /** Ekran ichidagi bo'limga aylantirish uchun (masalan, sarlavhadagi tugmadan) */
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
-  /** Sahifa nomi: brauzer tabida "… · Mebel Order", saytda — H1 */
+  /** Sahifa nomi: brauzer tabida "… · Furniture Go", saytda — H1 */
   title?: string;
   /** Saytda sarlavha ustidagi yo'l */
   crumbs?: Crumb[];

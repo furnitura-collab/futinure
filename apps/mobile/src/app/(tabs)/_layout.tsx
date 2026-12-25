@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
-import { StyleSheet, type ColorValue } from 'react-native';
+import { StyleSheet, View, type ColorValue } from 'react-native';
+import { BellButton } from '@/components/nav/BellButton';
 import { HeaderControls } from '@/components/nav/HeaderControls';
 import { useNavChrome } from '@/components/nav/useNavChrome';
 import { GlassView, Icon, type IconName } from '@/components/ui';
@@ -30,8 +31,13 @@ export default function TabsLayout() {
       screenOptions={{
         ...header,
         ...(site && { headerShown: false }),
-        // Til va mavzu har bo'lim sarlavhasida (saytda — umumiy sarlavhada)
-        headerRight: () => <HeaderControls />,
+        // Til, mavzu va qo'ng'iroqcha har bo'lim sarlavhasida (saytda — umumiy sarlavhada)
+        headerRight: () => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(1) }}>
+            <HeaderControls />
+            <BellButton />
+          </View>
+        ),
         headerRightContainerStyle: { paddingRight: space(2) },
         // Native planshetda — chapda sidebar (ikonka + nom), telefonda — pastda shisha panel
         tabBarPosition: wide ? 'left' : 'bottom',

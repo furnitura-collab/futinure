@@ -75,6 +75,8 @@ export const orders: Pick<Dictionary, keyof typeof uzPart> = {
     needsLoaders: 'нужны грузчики',
     showOnMap: 'Показать на карте',
     deliveryDate: 'Дата: {date}',
+    pickupAt: 'Время самовывоза: {when}',
+    pickupTime: 'Когда клиент заберёт заказ',
     weight: 'Вес: {kg} кг',
     advance: 'Аванс: {amount}',
     payments: 'Платежи',

@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { ProfileMenu } from '../ProfileMenu';
 import { ThemeToggle } from '../ThemeToggle';
+import { NotificationBell } from './NotificationBell';
 import { Brand } from './Sidebar';
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -51,6 +52,7 @@ export function Topbar({ onSearch }: { onSearch: () => void }) {
       <SearchTrigger onOpen={onSearch} />
       <div className="ml-auto flex items-center gap-0.5">
         <RealtimeDot />
+        <NotificationBell />
         <LanguageSwitcher />
         <ThemeToggle className="max-sm:hidden" />
         <ProfileMenu />

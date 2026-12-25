@@ -3,16 +3,17 @@ import { PressableScale } from './Pressable';
 import { Text } from './Text';
 
 /** Filtr tugmasi (faqat matn — ikonka qo'shilmaydi); grow — qatordagi joyni bo'lishadi, sig'masa matn qisqartiriladi */
-export function Chip({ label, active, grow, onPress }: { label: string; active?: boolean; grow?: boolean; onPress: () => void }) {
+export function Chip({ label, active, grow, disabled, onPress }: { label: string; active?: boolean; grow?: boolean; disabled?: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   const fg = active ? colors.primaryForeground : colors.foreground;
   return (
     <PressableScale
       onPress={onPress}
+      disabled={disabled}
       scale={0.95}
       accessibilityRole="button"
-      accessibilityState={{ selected: !!active }}
-      hoverStyle={active ? null : { borderColor: colors.primary }}
+      accessibilityState={{ selected: !!active, disabled: !!disabled }}
+      hoverStyle={active || disabled ? null : { borderColor: colors.primary }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',

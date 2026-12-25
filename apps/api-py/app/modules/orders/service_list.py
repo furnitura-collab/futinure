@@ -110,6 +110,8 @@ async def list_orders(db: AsyncSession, customer_id: str, q: OrderListQuery) -> 
                     "allowed_methods",
                     "payment_choice",
                     "request_text",
+                    "delivery_date",
+                    "delivery_slot",
                     "created_at",
                 ),
                 "preview": preview[o.id],

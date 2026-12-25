@@ -1,10 +1,11 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { formatDateTime } from '@mebel/shared';
 import { EmptyState, ErrorState, GroupedRow, IconButton, Row, Screen, SkeletonList, Text } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { useApiMutation } from '@/lib/mutation';
+import { openNotificationTarget } from '@/lib/notificationTarget';
 import { usePaginated } from '@/lib/query';
 import type { Notification } from '@/lib/types';
 import { space, useTheme } from '@/theme';
@@ -53,7 +54,7 @@ export default function Notifications() {
                   accessibilityLabel={`${n.title}. ${n.body}`}
                   onPress={() => {
                     if (fresh) readOne.mutate(n.id);
-                    if (n.payload.orderId) router.push({ pathname: '/order/[id]', params: { id: n.payload.orderId } });
+                    openNotificationTarget({ ...n.payload, type: n.type });
                   }}
                 >
                   <View style={{ flex: 1, gap: 2 }}>

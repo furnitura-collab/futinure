@@ -55,14 +55,15 @@ To'liq sxema: `/api/docs` (OpenAPI, zod sxemalardan generatsiya).
 ## Buyurtmalar (mijoz)
 | Metod | Yo'l | Izoh |
 |---|---|---|
-| POST | `/orders` | Header `Idempotency-Key` (8–64 belgi, majburiy). Body: `{ deliveryType, addressId \| warehouseId, deliveryDate?, paymentChoice?, comment? }`. `paymentChoice` — faqat yetkazishda: `CASH` (naqd, yetkazganda), `CARD` (karta/Click/Payme, yetkazganda), `PREPAID` (oldindan o'tkazma — chek, hisob tekshirilgach jo'natiladi); olib ketishda saqlanmaydi (mijoz omborda xohlagan usulda to'laydi, menejer yozadi). Tovarlar **server savatidan** olinadi (mijoz narx yubora olmaydi). Yangi → 201; shu kalit bilan takror → 200 + `Idempotent-Replayed: true`. Savatda to'sqinlik qiluvchi muammo → 409 `CART_HAS_ISSUES`. Ism kiritilmagan → 422 `PROFILE_INCOMPLETE` |
-| POST | `/orders/requests` | **Yozma murojaat** (katalogdan tanlamay): `Idempotency-Key` + `{ text (3–2000), deliveryType, addressId \| warehouseId, deliveryDate?, paymentChoice? }` → tovarsiz NEW buyurtma (`requestText`). Sotuvchi buyurtma chatida javob beradi va tovarlarni qo'shadi (`PUT /admin/orders/:id/items`) — shundan keyin oddiy buyurtma |
+| POST | `/orders` | Header `Idempotency-Key` (8–64 belgi, majburiy). Body: `{ deliveryType, addressId \| warehouseId, deliveryDate?, deliverySlot?, paymentChoice?, comment? }`. `deliverySlot` — faqat olib ketishda, `"HH:MM-HH:MM"` (2 soatlik oyna, ombor `workHours` matnidan, topilmasa 09:00–18:00; `pickup-slots.ts` ↔ `app/domain/pickup_slots.py`), `deliveryDate` bilan birga (`DATE_REQUIRED_FOR_SLOT`); ish vaqtiga mos emas → 422 `INVALID_PICKUP_SLOT` (`details.slots`), bugun tugashiga 1 soatdan kam qolgan → 422 `PICKUP_SLOT_PAST`. Javobda (detal, ro'yxat, admin kartasi) `deliverySlot`. `paymentChoice` — faqat yetkazishda: `CASH` (naqd, yetkazganda), `CARD` (karta/Click/Payme, yetkazganda), `PREPAID` (oldindan o'tkazma — chek, hisob tekshirilgach jo'natiladi); olib ketishda saqlanmaydi (mijoz omborda xohlagan usulda to'laydi, menejer yozadi). Tovarlar **server savatidan** olinadi (mijoz narx yubora olmaydi). Yangi → 201; shu kalit bilan takror → 200 + `Idempotent-Replayed: true`. Savatda to'sqinlik qiluvchi muammo → 409 `CART_HAS_ISSUES`. Ism kiritilmagan → 422 `PROFILE_INCOMPLETE` |
+| POST | `/orders/requests` | **Yozma murojaat** (katalogdan tanlamay): `Idempotency-Key` + `{ text (3–2000), deliveryType, addressId \| warehouseId, deliveryDate?, deliverySlot?, paymentChoice? }` → tovarsiz NEW buyurtma (`requestText`). Sotuvchi buyurtma chatida javob beradi va tovarlarni qo'shadi (`PUT /admin/orders/:id/items`) — shundan keyin oddiy buyurtma |
 | GET | `/orders` | `?kind=orders\|requests&status&active=true\|false&page&limit`. `kind=requests` — tovar qo'shilmagan murojaatlar; standart — buyurtmalar (qabul qilingan murojaatlar ham). Har kartada `preview` (birinchi 3 tovar: nom, miqdor, birlik), `balanceDue`, `amountDue` (hozir to'lanishi kerak summa, tekshirilayotgan cheklar ayirilgan; `amountDueNow` — `@mebel/shared`), `paymentTerms` |
 | GET | `/me/buy-again` | (CUSTOMER) oldin buyurtma qilingan, hozir sotuvdagi variantlar (12 ta, eng so'nggisi birinchi): `lastQty`, joriy `unitPrice`, `stockLevel`, `product` kartasi. Bekor qilingan buyurtmalar hisobga olinmaydi |
 | GET | `/orders/:id` | tarkib, summalar (`balanceDue`), to'lovlar, tarix, `amountDue` (yangi buyurtmada — shartlar saqlangandan keyin avans) |
 | POST | `/orders/:id/cancel` | `{ reason }` — faqat NEW |
 | POST | `/uploads/receipts` | multipart `file` (JPG/PNG/WEBP/PDF, 10 MB) → `{ id }`. Yopiq saqlanadi |
 | POST | `/orders/:id/payments` | `{ amount, method: CARD_TRANSFER\|BANK_TRANSFER, receiptUploadId, comment? }` → PENDING. Shartlar belgilangandan keyin (yangi buyurtmada ham — avans), kelishilgan usul bilan, qoldiqdan (kutilayotganlar hisobga olinib) oshmasin. Bir vaqtda ko'pi bilan 5 ta kutilayotgan |
+| POST | `/orders/:id/payments/:paymentId/receipt` | CUSTOMER. **Chekni keyin biriktirish**: `{ receiptUploadId }` → to'lov (`receipt` bilan). Topshirishda olingan, cheki yo'q o'tkazmaga (haydovchi/menejer yozgan Click, Payme, karta…) — summa va holat o'zgarmaydi, menejer chekni ko'radi. Faqat o'z buyurtmasi (404), chek bor → 409 `RECEIPT_ALREADY_ATTACHED`, naqd yoki rad etilgan → 409 `RECEIPT_NOT_APPLICABLE`, chek boshqa to'lovda → 409 `RECEIPT_ALREADY_USED`. Mijoz buyurtmasida har to'lovda `hasReceipt`, `canAttachReceipt` |
 | GET | `/payments/:id/receipt` | chek fayli — egasi yoki menejer |
 | GET | `/orders/:id/messages` | `?before=<messageId>&limit` → `{ items (eskidan yangiga), hasMore }`. Mijoz va menejer bir xil yo'ldan |
 | POST | `/orders/:id/messages` | `{ text?, attachmentUploadId? }` (fayl avval `/uploads/chat` ga) |
@@ -86,6 +87,12 @@ To'liq sxema: `/api/docs` (OpenAPI, zod sxemalardan generatsiya).
 | GET | `/notifications` | `{ items, total, unread }` |
 | POST | `/notifications/read` | `{ ids[] }` yoki `{ all: true }` |
 
+## Taklif va murojaatlar (mijoz)
+| Metod | Yo'l | Izoh |
+|---|---|---|
+| POST | `/feedback` | `{ type: SUGGESTION\|COMPLAINT\|QUESTION, text (3..2000), orderId? }` → NEW. `orderId` — faqat o'z buyurtmasi (aks holda 404). Javobsiz (NEW) murojaatlar ko'pi bilan 10 ta (`TOO_MANY_FEEDBACK`, 429) |
+| GET | `/feedback?page&limit` | o'z murojaatlari (yangisi birinchi): holat, xodim javobi (`reply`, `repliedAt`), `order { id, number }` |
+
 ---
 
 ## Admin panel (`/admin/*`, rol: MANAGER, SUPER_ADMIN; ba'zilari faqat SUPER_ADMIN — ★)
@@ -102,6 +109,16 @@ To'liq sxema: `/api/docs` (OpenAPI, zod sxemalardan generatsiya).
 | PUT | `/admin/orders/:id/items` | (orders.manage) yozma murojaatga tovarlar: `{ items: [{ variantId, qty }], expectedVersion? }` — butun ro'yxat almashtiriladi, mijozning joriy narxi; shartlar va chegirma tozalanadi. Faqat NEW (`ITEMS_ONLY_NEW`) va murojaat (`NOT_A_REQUEST`); `INVALID_ITEMS`, `DUPLICATE_ITEM`. Birinchi marta — mijozga "Murojaatingiz qabul qilindi". Tovarsiz buyurtmani qabul qilish/shart saqlash — 409 `ORDER_EMPTY` |
 | POST | `/admin/orders/:id/transition` | `{ to, comment?, expectedVersion?, terms? (NEW→PREPARING: saqlanmagan bo'lsa majburiy), overrideAdvance?, receiverName? (olib ketishda), payment? }`. `payment: { amount, method }` — faqat olib ketishda topshirish (READY→DELIVERED): mijoz joyida to'lagan pul; `payments.manage` bo'lsa darhol CONFIRMED, aks holda (omborchi) PENDING. Omborchi va haydovchi ham ishlatadi — ruxsatni state machine tekshiradi |
 | GET | `/admin/orders/:id/documents/:type.pdf` | `invoice` (schyot), `waybill` (nakladnoy), `cutting-card` — 2-bosqich |
+
+### Kassa (POS) — `orders.manage`
+Admin `/pos` ekrani: `?order=<id>` — yozma murojaatga tovar (saqlash `PUT /admin/orders/:id/items`), aks holda joyida sotuv.
+
+| Metod | Yo'l | Izoh |
+|---|---|---|
+| GET | `/admin/pos/products` | `?q&categoryId&customerId&page&limit(≤60)` — faol variantlar (bitta qator — bitta variant): `unitPrice` (mijoz narx guruhi, eng kam miqdor uchun; `customerId`siz — chakana), `basePrice`, `availableQty`, `stockLevel`, `onOrder`, `minQty`, `qtyStep`. Kategoriya avlodlari bilan |
+| GET | `/admin/pos/customers` | `?q` (≥2 belgi: ism, kompaniya, telefon ≥4 raqam) — faol mijozlar, 10 ta: `{ id, fullName, phone, companyName, priceGroup }` |
+| POST | `/admin/pos/quote` | `{ customerId?, items: [{ variantId, qty }] }` → `price_lines` (savat bilan bir xil: `lines[].unitPrice/lineTotal/issues`, `itemsTotal`, `hasIssues`). Hech narsa yozilmaydi; `DUPLICATE_ITEM` |
+| POST | `/admin/pos/orders` | Joyida sotuv: `{ customerId, warehouseId, items, comment? }`, header `Idempotency-Key` majburiy (takror — 200 + `Idempotent-Replayed`). Mijoz nomidan PICKUP buyurtma (NEW), narx — mijoz narx guruhi; checkout'dagi to'sqinlik qiluvchi muammolar → 422 `INVALID_ITEMS`. Menejer — yaratgan xodim, tarix/audit — xodim nomidan, `order.created` hodisasi. Ism majburiy emas (`PROFILE_INCOMPLETE` yo'q). Javob — admin buyurtma ko'rinishi |
 
 ### To'lovlar
 | Metod | Yo'l | Izoh |
@@ -140,6 +157,12 @@ To'liq sxema: `/api/docs` (OpenAPI, zod sxemalardan generatsiya).
 | POST | `/admin/customers/:id/ledger/adjust` ★ | qo'lda tuzatish, izoh majburiy |
 | GET | `/admin/customers/:id/reconciliation` | JSON |
 | POST | `/admin/customers/:id/refunds` ★ | `{ amount, method, description }` — mijoz haqdor bo'lsa pul qaytarish |
+
+### Taklif va murojaatlar
+| Metod | Yo'l | Izoh |
+|---|---|---|
+| GET | `/admin/feedback` | `feedback.view`. Filtr: `status` (NEW, IN_PROGRESS, RESOLVED), `type`, `q` (matn, mijoz ismi/kompaniya/telefon, buyurtma raqami), `page`, `limit` → `{ items (+ customer), total, page, limit }` |
+| PATCH | `/admin/feedback/:id` | `feedback.manage`. `{ status?, reply? }` — javob yozilsa (yoki o'zgarsa) mijozga bildirishnoma + push; NEW murojaatga javob — IN_PROGRESS. Bo'sh `reply` — javob o'chiriladi |
 
 ### Xodimlar ★
 | Metod | Yo'l | Izoh |
@@ -207,13 +230,15 @@ Ko'p server nusxasi uchun Redis adapter. Event nomlari: `@mebel/shared` → `RT`
 | `payment.updated` | mijoz, staff, order | `{ id, status, amount, orderId, rejectReason }` |
 | `chat.message` | order; mijoz xabari — staff, menejer xabari — mijoz | xabar + `orderNumber` |
 | `chat.read` | order (+ staff) | `{ orderId, readerRole }` |
+| `feedback.created` | staff | `{ id, type, status, customerId, orderId, customer }` — yangi taklif/murojaat |
+| `feedback.updated` | mijoz, staff | `{ id, type, status, customerId, orderId, reply }` — javob yozildi |
 | `notification` | user | yangi bildirishnoma |
 
 **Yetkazish kafolati:** hodisalar o'zgarish bilan bir tranzaksiyada `outbox_events` ga yoziladi, dispatcher (500 ms) tarqatadi. Xato bo'lsa — eksponensial qayta urinish (8 marta). Bildirishnoma `(event_id, user_id)` bo'yicha bir marta.
 
-**Mijozga push** (Expo): to'lov kutilmoqda (oldindan to'lov shartlari), qabul qilindi, tayyor / olib ketishga tayyor, yo'lda, topshirildi, bekor qilindi, to'lov qabul qilindi/rad etildi, menejer xabari. Matn foydalanuvchi tilida (uz/ru).
+**Mijozga push** (Expo): to'lov kutilmoqda (oldindan to'lov shartlari), qabul qilindi, tayyor / olib ketishga tayyor, yo'lda, topshirildi, bekor qilindi, to'lov qabul qilindi/rad etildi, menejer xabari, murojaatga javob. Matn foydalanuvchi tilida (uz/ru).
 
-**Telegram (xodimlar guruhi):** yangi buyurtma, yangi chek, mijoz bekor qildi.
+**Telegram (xodimlar guruhi):** yangi buyurtma, yangi chek, mijoz bekor qildi, yangi taklif/shikoyat/savol.
 
 ## Tashqi integratsiyalar
 - SMS: Eskiz.uz (adapter interfeysi orqali, almashtirish oson)

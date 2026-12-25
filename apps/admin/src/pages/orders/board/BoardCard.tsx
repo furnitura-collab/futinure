@@ -1,7 +1,7 @@
 import { useDraggable } from '@dnd-kit/core';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { Link } from 'react-router';
-import { formatDateTime } from '@mebel/shared';
+import { formatDate, formatDateTime, formatSlot } from '@mebel/shared';
 import { Hint } from '@/components/IconButton';
 import { Store, Truck } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +32,12 @@ function CardBody({ order: o }: { order: OrderCard }) {
         </Hint>
       </div>
       <p className="mt-1 truncate text-sm font-medium">{customerName(o.customer)}</p>
+      {/* Olib ketishda mijoz tanlagan kun va soat — omborchi kimni qachon kutishini biladi */}
+      {o.deliveryType === 'PICKUP' && o.deliverySlot && o.deliveryDate && (
+        <Hint label={t('order.pickupTime')}>
+          <p className="mt-0.5 w-fit text-xs font-medium text-primary tabular">{`${formatDate(o.deliveryDate)}, ${formatSlot(o.deliverySlot)}`}</p>
+        </Hint>
+      )}
       {request && <p className="mt-1 line-clamp-2 text-xs break-words whitespace-pre-line text-muted-foreground">{o.requestText}</p>}
       <div className="mt-1.5 flex items-center justify-between gap-2">
         {request ? (

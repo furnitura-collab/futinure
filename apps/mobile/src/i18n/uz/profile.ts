@@ -98,7 +98,7 @@ export const profile = {
   footerForBuyers: 'Xaridorlarga',
   byCode: "Kod bo'yicha",
   cartButton: 'Savat: {n} ta tovar, {total}',
-  copyright: '© {year} Mebel Order. Barcha huquqlar himoyalangan.',
+  copyright: '© {year} Furniture Go. Barcha huquqlar himoyalangan.',
   filters: 'Filtrlar',
   availability: 'Mavjudlik',
 };

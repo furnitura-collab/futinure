@@ -42,6 +42,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       void qc.invalidateQueries({ queryKey: ['chat', m.orderId] });
       void qc.invalidateQueries({ queryKey: ['orders'] });
     });
+    s.on(RT.FEEDBACK_UPDATED, () => void qc.invalidateQueries({ queryKey: ['feedback'] }));
     s.on(RT.DELIVERY_ASSIGNED, () => void qc.invalidateQueries({ queryKey: ['driver'] }));
     s.on(RT.CHAT_READ, (e: { orderId: string }) => void qc.invalidateQueries({ queryKey: ['chat', e.orderId] }));
     s.on(RT.NOTIFICATION, (n: { title: string; body: string }) => {

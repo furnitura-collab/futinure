@@ -13,6 +13,8 @@ Hodisa turlari va ma'lumoti (minimal — handler kerakli narsani bazadan o'qiydi
   chat.message           { messageId }
   chat.read              { orderId, readerRole: CUSTOMER | STAFF }
   delivery.assigned      { orderId, driverId, previousDriverId }
+  feedback.created       { feedbackId }
+  feedback.replied       { feedbackId }   # javob yozildi/o'zgardi
 """
 
 from typing import Any

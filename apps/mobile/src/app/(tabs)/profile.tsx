@@ -57,6 +57,7 @@ export default function Profile() {
       <ListGroup title={t('account')}>
         <ListItem title={t('notifications')} right={<CountBadge count={unread} />} onPress={() => router.push('/notifications')} />
         <ListItem title={t('addresses')} onPress={() => router.push('/addresses')} />
+        <ListItem title={t('feedbackTitle')} onPress={() => router.push('/feedback')} />
       </ListGroup>
     </Appear>
   );

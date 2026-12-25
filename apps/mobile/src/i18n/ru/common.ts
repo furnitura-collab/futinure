@@ -11,7 +11,7 @@ export const common: Pick<Dict, keyof typeof uzPart> = {
   send: 'Отправить',
   remove: 'Удалить',
   kg: 'кг',
-  appName: 'Mebel Order',
+  appName: 'Furniture Go',
   loginSubtitle: 'Мебельное сырьё и фурнитура — по ценам для мастерских, заказ прямо из телефона',
   loginWelcome: 'Войдите в аккаунт',
   phone: 'Номер телефона',

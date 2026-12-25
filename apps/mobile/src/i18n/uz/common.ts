@@ -14,7 +14,7 @@ export const common = {
   clear: 'Tozalash',
   free: 'Bepul',
   // kirish
-  appName: 'Mebel Order',
+  appName: 'Furniture Go',
   loginSubtitle: "Mebel xomashyosi va furnitura — ustaxona narxlarida, uyingizdan buyurtma",
   loginWelcome: 'Hisobingizga kiring',
   phone: 'Telefon raqam',

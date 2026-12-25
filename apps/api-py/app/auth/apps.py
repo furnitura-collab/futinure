@@ -17,8 +17,8 @@ APP_ROLES: dict[str, frozenset[str]] = {
 }
 
 _WRONG_APP = {
-    "customer": ("USE_ADMIN_PANEL", "Xodimlar «Mebel Xodim» ilovasi yoki admin paneldan kiradi"),
-    "admin": ("PANEL_FORBIDDEN", "Mijozlar va haydovchilar «Mebel Order» ilovasidan kiradi"),
+    "customer": ("USE_ADMIN_PANEL", "Xodimlar «Furniture Go Xodim» ilovasi yoki admin paneldan kiradi"),
+    "admin": ("PANEL_FORBIDDEN", "Mijozlar va haydovchilar «Furniture Go» ilovasidan kiradi"),
 }
 
 

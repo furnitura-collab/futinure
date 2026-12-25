@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DELIVERY_TYPES, ORDER_STATUSES, PAYMENT_CHOICES } from '../enums.js';
+import { PICKUP_SLOT_RE } from '../pickup-slots.js';
 import { paginationSchema, positiveQtySchema, uuidSchema } from './common.js';
 
 // ───────────── Savat ─────────────
@@ -65,16 +66,24 @@ const destinationFields = {
   warehouseId: uuidSchema.optional(),
   /** Mijoz xohlagan sana. Yakuniy sanani menejer taklifda belgilaydi */
   deliveryDate: isoDate.optional(),
+  /** Faqat olib ketishda: soat oynasi "HH:MM-HH:MM" (ombor ish vaqtidan, pickup-slots.ts); sana bilan birga */
+  deliverySlot: z.string().regex(PICKUP_SLOT_RE, 'INVALID_SLOT').optional(),
   /** Faqat yetkazishda; olib ketishda e'tiborga olinmaydi */
   paymentChoice: z.enum(PAYMENT_CHOICES).optional(),
 };
 
-const destinationRule = (v: { deliveryType: string; addressId?: string; warehouseId?: string }, ctx: z.RefinementCtx) => {
+const destinationRule = (
+  v: { deliveryType: string; addressId?: string; warehouseId?: string; deliveryDate?: string; deliverySlot?: string },
+  ctx: z.RefinementCtx,
+) => {
   if (v.deliveryType === 'DELIVERY' && !v.addressId) {
     ctx.addIssue({ code: 'custom', path: ['addressId'], message: 'ADDRESS_REQUIRED' });
   }
   if (v.deliveryType === 'PICKUP' && !v.warehouseId) {
     ctx.addIssue({ code: 'custom', path: ['warehouseId'], message: 'WAREHOUSE_REQUIRED' });
+  }
+  if (v.deliveryType === 'PICKUP' && v.deliverySlot && !v.deliveryDate) {
+    ctx.addIssue({ code: 'custom', path: ['deliveryDate'], message: 'DATE_REQUIRED_FOR_SLOT' });
   }
 };
 

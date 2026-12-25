@@ -11,6 +11,7 @@ from typing import Annotated, Any
 from pydantic import BeforeValidator, StrictInt
 
 from app.core.schemas import PositiveQty, Schema, Uuid, custom_error, trimmed
+from app.domain.pickup_slots import SLOT_RE
 from app.modules.orders.schemas_admin import (
     AdminOrderListQuery,
     AllowedMethods,
@@ -93,12 +94,25 @@ __all__ = [
 # ───────────── Mijoz: buyurtma ─────────────
 
 
+def _pickup_slot(v: Any) -> str:
+    if not isinstance(v, str):
+        raise custom_error("Invalid input: expected string")
+    if not SLOT_RE.match(v):
+        raise custom_error("INVALID_SLOT")
+    return v
+
+
+PickupSlot = Annotated[str, BeforeValidator(_pickup_slot)]
+
+
 class _Destination(Schema):
     delivery_type: DeliveryType
     address_id: Uuid | None = None
     warehouse_id: Uuid | None = None
     # Mijoz xohlagan sana. Yakuniy sanani menejer taklifda belgilaydi
     delivery_date: IsoDate | None = None
+    # Faqat olib ketishda: soat oynasi "HH:MM-HH:MM" (ombor ish vaqtidan, app/domain/pickup_slots.py); sana bilan birga
+    delivery_slot: PickupSlot | None = None
     # Faqat yetkazishda: olib ketishda mijoz joyida xohlagan usulda to'laydi, menejer o'zi yozadi
     payment_choice: PaymentChoice | None = None
 
@@ -113,6 +127,8 @@ def create_order_rule(v: dict[str, Any]) -> list[Issue]:
         out.append(_issue("addressId", "ADDRESS_REQUIRED"))
     if v.get("deliveryType") == "PICKUP" and not v.get("warehouseId"):
         out.append(_issue("warehouseId", "WAREHOUSE_REQUIRED"))
+    if v.get("deliveryType") == "PICKUP" and v.get("deliverySlot") and not v.get("deliveryDate"):
+        out.append(_issue("deliveryDate", "DATE_REQUIRED_FOR_SLOT"))
     return out
 
 
